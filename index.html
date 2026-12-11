@@ -181,15 +181,56 @@
   section.dark .panel p,section.dark .panel .note{color:var(--muted)}
   section.dark .panel .sub{color:var(--muted)}
 
-  table.t.tight{font-size:13px}
-  table.t.tight th,table.t.tight td{padding:9px 7px}
-  .acc{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0 6px}
-  .acc div{background:#f6efdc;border:2px solid var(--navy);border-radius:12px;padding:16px 14px}
-  .acc b{display:block;font:400 40px/1 var(--label);color:var(--blue)}
-  .acc span{display:block;margin-top:6px;font:700 13px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
-  @media(max-width:700px){.acc{grid-template-columns:repeat(2,1fr)}}
   .eq{font:600 13.5px/1.75 var(--mono);background:#f6efdc;border:2px solid var(--navy);border-radius:10px;padding:12px 16px;overflow-x:auto;white-space:pre;margin:10px 0 14px;color:var(--navy)}
   .panel h4.sm{font:400 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin:22px 0 4px}
+  html{scroll-behavior:smooth}
+  #results .rs-nav{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 8px}
+  #results .rs-nav a{display:inline-flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;border:2px solid #3b4690;border-radius:999px;color:#fff;text-decoration:none;font:400 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;transition:background .15s,border-color .15s}
+  #results .rs-nav a:hover{background:#1a2270;border-color:var(--gold)}
+  #results .rs-nav b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--navy);font:400 14px/1 var(--label)}
+  .rs-block{margin-top:56px;scroll-margin-top:84px}
+  .rs-title{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px;padding-bottom:18px;border-bottom:2px solid #2b3580}
+  .rs-n{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--navy);font:400 26px/1 var(--label);border:3px solid #fff3}
+  .rs-title h3{font:400 clamp(26px,3vw,34px)/1.05 var(--label);letter-spacing:.04em;text-transform:uppercase;color:#fff;margin:0}
+  .rs-title p{margin:8px 0 0;font-size:16px;max-width:78ch}
+  #results code{font-family:var(--mono);font-size:.9em;background:#ffffff1a;border-radius:5px;padding:1px 6px;color:#fff}
+  .rs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .rs-stat{background:var(--paper);color:var(--ink);border:3px solid var(--navy);border-radius:16px;padding:22px 20px 20px;box-shadow:6px 6px 0 var(--gold);display:flex;flex-direction:column}
+  .rs-stat b{font:400 clamp(44px,5vw,60px)/1 var(--label);color:var(--blue);font-variant-numeric:tabular-nums}
+  .rs-stat b small{font-size:.5em;letter-spacing:.04em}
+  .rs-stat h4{margin:12px 0 8px;font:400 17px/1.1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+  #results .rs-stat code{align-self:flex-start;background:#f6efdc;color:var(--navy);border:1.5px solid var(--navy);font-weight:600;font-size:12.5px;padding:3px 8px}
+  #results .rs-stat p{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:var(--muted)}
+  .rs-foot{margin:18px 0 0;font-size:14px;color:#aab2e6!important}
+  .rs-steps{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .rs-step{background:var(--paper);color:var(--ink);border:3px solid var(--navy);border-radius:16px;padding:20px;display:flex;flex-direction:column;min-width:0}
+  .rs-step header{display:flex;align-items:center;gap:12px}
+  .rs-step header i{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--orange);color:#fff;font:400 18px/1 var(--label);font-style:normal;border:2px solid var(--navy)}
+  .rs-step h4{margin:0;font:400 19px/1.1 var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--navy)}
+  #results .rs-step p{margin:12px 0 4px;font-size:15px;line-height:1.5;color:var(--muted)}
+  .rs-step .eq{margin:auto 0 0;font-size:12.5px;line-height:1.7}
+  .rs-step p+.eq{margin-top:10px}
+  .rs-out{margin-top:20px;background:var(--gold);color:var(--navy);border:3px solid var(--navy);border-radius:16px;padding:20px 22px}
+  .rs-out h4{margin:0 0 12px;font:400 19px/1.1 var(--label);letter-spacing:.06em;text-transform:uppercase}
+  .rs-defs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .rs-defs div{display:flex;flex-direction:column;gap:4px;background:#fffaf0;border:2px solid var(--navy);border-radius:10px;padding:10px 14px;min-width:0}
+  .rs-defs div:last-child{grid-column:1/-1}
+  .rs-defs span{font:700 12px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+  #results .rs-out code{background:none;color:var(--navy);padding:0;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+  #results .rs-out p{margin:12px 0 0;color:var(--navy);font-size:15px}
+  .rs-cols{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .rs-card{background:var(--paper);color:var(--ink);border:3px solid var(--navy);border-radius:16px;padding:20px 22px;min-width:0}
+  .rs-card.wide{margin-top:20px}
+  .rs-card h4{margin:0 0 6px;font:400 19px/1.1 var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+  .spec{margin:0}
+  .spec div{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:10px 0;border-top:1.5px solid #d8cfb4}
+  .spec div:first-child{border-top:0}
+  .spec dt{font:700 12px/1.6 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+  .spec dd{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink)}
+  #results .spec code{background:#f6efdc;color:var(--navy);border:1px solid #cfc3a0;font-size:12.5px;overflow-wrap:anywhere}
+  #results .rs-card p{margin:12px 0 0;font-size:14.5px;color:var(--muted)}
+  @media(max-width:900px){.rs-stats{grid-template-columns:repeat(2,1fr)}.rs-steps,.rs-cols,.rs-defs{grid-template-columns:1fr}}
+  @media(max-width:520px){.rs-stats{grid-template-columns:1fr}.spec div{grid-template-columns:1fr;gap:2px}.rs-title{flex-direction:column}}
   .panel code{font:600 .92em var(--mono)}
   .hit{display:grid;gap:10px;margin-top:6px}
   .hitrow{display:grid;grid-template-columns:190px 1fr 56px;gap:12px;align-items:center;font:700 14px/1.2 var(--body)}
@@ -433,79 +474,116 @@
     <h2>Results</h2>
     <p class="lead">We scored the detector on photos it never saw in training. We scored the measurement in a LiDAR simulator, where the true size of every hole is known.</p>
 
-    <div class="panel">
-      <h3>Measurement: definitions</h3>
-      <p class="sub">Every quantity the server reports, in metres, from the fused height map. <code>c</code> is the cell size, <code>h(i,j)</code> the height of a cell above the road plane (negative below it), and <code>R</code> the set of cells in the hole.</p>
-      <div class="eq">area      A = |R| · c²
-volume    V = c² · Σ_R ( −h(i,j) )
-mean depth  d̄ = V / A
-max depth   d_max = P99 of ( −median3×3(h) ) over R
-outline   largest outer contour of R, simplified to 5 mm (Douglas–Peucker)</div>
-      <p class="sub">Volume is the amount of fill needed to bring the hole level with the fitted road plane, so it is the quantity the cartoon mayor pours.</p>
+    <nav class="rs-nav" aria-label="Results sections">
+      <a href="#res-accuracy"><b>1</b>Accuracy</a>
+      <a href="#res-measure"><b>2</b>How we measure</a>
+      <a href="#res-detector"><b>3</b>Detector</a>
+    </nav>
 
-      <h4 class="sm">1 · Depth pixel to world point</h4>
-      <div class="eq">x = (u − cx)/fx · z       y = (v − cy)/fy · z       u, v = pixel centre (i + ½, j + ½)
-p_world = R_cw · diag(1, −1, −1) · (x, y, z)ᵀ + t_cw      ARKit camera: +Y up, looks down −Z</div>
-
-      <h4 class="sm">2 · Road plane</h4>
-      <div class="eq">RANSAC: 3-point hypotheses, inlier if |n·(p − p0)| &lt; 12 mm, tilt of n from gravity ≤ 25°
-refit: least squares by SVD, n = right singular vector of the smallest singular value
-height: h(p) = n·(p − p0)       (negative = below the road)</div>
-      <p class="sub">The plane is fitted twice: over the whole view, then locally on a ring of road around the hole, so crossfall and camber do not read as depth.</p>
-
-      <h4 class="sm">3 · TSDF fusion into a height map</h4>
-      <div class="eq">grid: plane-aligned, 5 mm cells, voxel column z ∈ [−25 cm, +5 cm] in 5 mm steps
-for each frame k, voxel centre x:   z_x = depth of x in camera k,   d_k = measured depth at its pixel
-    s_k(x) = d_k − z_x                      (positive in front of the surface)
-    skip if s_k(x) &lt; −τ                    (occluded, with τ = 2 cm)
-    t_k(x) = clip( s_k(x)/τ, −1, 1 )
-T(x) = Σ_k t_k(x) / Σ_k 1                  (mean over the frames that saw x)
-surface: first + → − crossing of T down each column,
-    h = z_a − T_a/(T_a − T_b) · Δz          (linear interpolation between voxels a and b)</div>
-      <p class="sub">Because every ray carves free space in front of the surface, a view from one side does not leave a phantom floor under a broken lip. A per-cell median of points has no such carving.</p>
-
-      <h4 class="sm">4 · Which dip is the hole</h4>
-      <div class="eq">core     connected cells with h &lt; −10 mm, at least 50 cm²
-prior    the detector mask picks the core component with the most overlap,
-         it never changes which cells count, so an under-traced mask cannot shrink the area
-rim      σ̂ = 1.4826 · MAD(h) on a road ring 5–10 cm outside the core
-         grow the core into connected cells of the 3×3-smoothed surface
-         below −max(3σ̂, 2 mm), within 3 cm of the core
-fill     enclosed holes in R are filled and unobserved cells are interpolated harmonically</div>
-
-      <h4 class="sm">Error metrics</h4>
-      <div class="eq">area error      mean | Â/A − 1 |            volume error   mean | V̂/V − 1 |
-depth error     mean | d̂max − dmax |        outline IoU     |Ô ∩ O| / |Ô ∪ O|, both rasterised at 2 mm</div>
-      <p class="sub">Means are over scenes. Ground truth is the shoelace area of the true rim polygon, with volume and max depth integrated on a 1 mm grid.</p>
+    <div class="rs-block" id="res-accuracy">
+      <div class="rs-title"><span class="rs-n">1</span><div><h3>Overall accuracy</h3><p>TSDF measurement against the known size of each hole, averaged over four simulator settings (80 scenes). All 80 holes were found.</p></div></div>
+      <div class="rs-stats">
+        <div class="rs-stat"><b>6.0%</b><h4>Area error</h4><code>mean | Â/A − 1 |</code><p>Reported hole area against the true area.</p></div>
+        <div class="rs-stat"><b>2.8%</b><h4>Volume error</h4><code>mean | V̂/V − 1 |</code><p>Fill needed against the true volume.</p></div>
+        <div class="rs-stat"><b>3.4 <small>mm</small></b><h4>Max-depth error</h4><code>mean | d̂max − dmax |</code><p>Deepest point against the true deepest point.</p></div>
+        <div class="rs-stat"><b>0.91</b><h4>Outline IoU</h4><code>|Ô ∩ O| / |Ô ∪ O|</code><p>Overlap of the measured and true outlines.</p></div>
+      </div>
+      <p class="rs-foot">Means are over scenes. Ground truth is the shoelace area of the true rim polygon, with volume and max depth integrated on a 1 mm grid. Outlines are rasterised at 2 mm.</p>
     </div>
 
-    <div class="panel">
-      <h3>Overall accuracy</h3>
-      <p class="sub">TSDF measurement against the known size of each hole, averaged over the four settings (80 scenes). All 80 holes were found.</p>
-      <div class="acc">
-        <div><b>6.0%</b><span>Area error</span></div>
-        <div><b>2.8%</b><span>Volume error</span></div>
-        <div><b>3.4 mm</b><span>Max-depth error</span></div>
-        <div><b>0.91</b><span>Outline IoU</span></div>
+    <div class="rs-block" id="res-measure">
+      <div class="rs-title"><span class="rs-n">2</span><div><h3>How a measurement is made</h3><p>Four steps take the LiDAR depth frames to a hole outline, area, volume and depth. <code>c</code> is the cell size, <code>h(i,j)</code> the height of a cell above the road plane (negative below it), and <code>R</code> the set of cells in the hole.</p></div></div>
+      <div class="rs-steps">
+        <article class="rs-step">
+          <header><i>1</i><h4>Depth pixel to world point</h4></header>
+          <p>Each depth pixel is back-projected through the camera intrinsics, then moved into the world frame using the ARKit pose.</p>
+          <div class="eq">x = (u − cx)/fx · z       y = (v − cy)/fy · z
+u, v = pixel centre (i + ½, j + ½)
+p_world = R_cw · diag(1, −1, −1) · (x, y, z)ᵀ + t_cw
+ARKit camera: +Y up, looks down −Z</div>
+        </article>
+        <article class="rs-step">
+          <header><i>2</i><h4>Road plane</h4></header>
+          <p>The plane is fitted twice, over the whole view and then locally on a ring of road around the hole, so crossfall and camber do not read as depth.</p>
+          <div class="eq">RANSAC: 3-point hypotheses
+inlier if |n·(p − p0)| &lt; 12 mm
+tilt of n from gravity ≤ 25°
+refit: least squares by SVD
+n = right singular vector of the smallest singular value
+h(p) = n·(p − p0)    (negative = below the road)</div>
+        </article>
+        <article class="rs-step">
+          <header><i>3</i><h4>TSDF fusion into a height map</h4></header>
+          <p>Every ray carves free space in front of the surface, so a view from one side leaves no phantom floor under a broken lip. A per-cell median of points has no such carving.</p>
+          <div class="eq">grid: plane-aligned, 5 mm cells
+voxel column z ∈ [−25 cm, +5 cm] in 5 mm steps
+for each frame k and voxel centre x:
+  s_k(x) = d_k − z_x     (positive in front of the surface)
+  skip if s_k(x) &lt; −τ    (occluded, τ = 2 cm)
+  t_k(x) = clip( s_k(x)/τ, −1, 1 )
+T(x) = Σ_k t_k(x) / Σ_k 1
+surface: first + → − crossing of T down each column
+h = z_a − T_a/(T_a − T_b) · Δz</div>
+        </article>
+        <article class="rs-step">
+          <header><i>4</i><h4>Which dip is the hole</h4></header>
+          <p>The detector mask acts as a prior only. It never changes which cells count, so an under-traced mask cannot shrink the area.</p>
+          <div class="eq">core  connected cells with h &lt; −10 mm, at least 50 cm²
+prior the mask picks the core component with most overlap
+rim   σ̂ = 1.4826 · MAD(h) on a road ring 5–10 cm outside
+      grow into connected cells of the 3×3-smoothed surface
+      below −max(3σ̂, 2 mm), within 3 cm of the core
+fill  enclosed holes in R filled
+      unobserved cells interpolated harmonically</div>
+        </article>
+      </div>
+      <div class="rs-out">
+        <h4>What the server reports</h4>
+        <div class="rs-defs">
+          <div><span>Area</span><code>A = |R| · c²</code></div>
+          <div><span>Volume</span><code>V = c² · Σ_R ( −h(i,j) )</code></div>
+          <div><span>Mean depth</span><code>d̄ = V / A</code></div>
+          <div><span>Max depth</span><code>d_max = P99 of ( −median3×3(h) ) over R</code></div>
+          <div><span>Outline</span><code>largest outer contour of R, simplified to 5 mm (Douglas–Peucker)</code></div>
+        </div>
+        <p>Volume is the amount of fill needed to bring the hole level with the fitted road plane, so it is the quantity the cartoon mayor pours.</p>
       </div>
     </div>
 
-    <div class="panel">
-      <h3>Detector: metrics and training</h3>
-      <div class="eq">IoU(P, G)   = |P ∩ G| / |P ∪ G|            (boxes, or masks at 160×160 prototype resolution)
-AP50       area under the precision–recall curve with a match at IoU ≥ 0.50
-AP50–95    mean of AP over IoU = 0.50, 0.55, …, 0.95
-hit rate    share of images whose best score ≥ τ    (every image holds at least one hole)
-false-positive rate   share of hole-free photos whose best score ≥ τ
-τ           0.5 · 0.25 (live ring) · 0.15 (scan keyframes)</div>
-      <p class="sub">Hit rate is measured under the camera’s conditions: the original photo, rotated 90° and 180°, and close-up crops centred on the largest hole at 3× and 1.6× its box (also rotated 90°).</p>
-      <div class="eq">model      YOLO11n-seg, 2.85 M parameters, 640×640 input, 5.9 MB FP16 Core ML, no NMS in the graph
-outputs    [1, 37, 8400] = 4 box + 1 score + 32 mask coefficients per anchor, and [1, 32, 160, 160] prototypes
-mask       σ( coefficients · prototypes ), cropped to the box
-training   60 epochs, batch 16, AdamW (lr 0.002, auto), 10 closing epochs without mosaic, Apple MPS
-augment    rotation ±180°, flipud 0.5, fliplr 0.5, scale 0.7, translate 0.1, perspective 0.0005,
-           HSV 0.015 / 0.7 / 0.4, mosaic 1.0, plus one close-up crop (1.4–3× the hole’s box) per training image
-data       train 1,268 photos + 1,206 close-ups + 171 hole-free. Validation 130, test 40, split by source photo</div>
+    <div class="rs-block" id="res-detector">
+      <div class="rs-title"><span class="rs-n">3</span><div><h3>The detector</h3><p>YOLO11n-seg finds each hole and traces its mask on the phone, with no network needed.</p></div></div>
+      <div class="rs-cols">
+        <div class="rs-card">
+          <h4>Model</h4>
+          <dl class="spec">
+            <div><dt>Network</dt><dd>YOLO11n-seg, 2.85 M parameters</dd></div>
+            <div><dt>Input</dt><dd>640×640</dd></div>
+            <div><dt>Format</dt><dd>5.9 MB FP16 Core ML, no NMS in the graph</dd></div>
+            <div><dt>Outputs</dt><dd><code>[1, 37, 8400]</code> = 4 box + 1 score + 32 mask coefficients per anchor, and <code>[1, 32, 160, 160]</code> prototypes</dd></div>
+            <div><dt>Mask</dt><dd><code>σ( coefficients · prototypes )</code>, cropped to the box</dd></div>
+          </dl>
+        </div>
+        <div class="rs-card">
+          <h4>Training</h4>
+          <dl class="spec">
+            <div><dt>Schedule</dt><dd>60 epochs, batch 16, AdamW (lr 0.002, auto), 10 closing epochs without mosaic, Apple MPS</dd></div>
+            <div><dt>Augment</dt><dd>rotation ±180°, flipud 0.5, fliplr 0.5, scale 0.7, translate 0.1, perspective 0.0005, HSV 0.015 / 0.7 / 0.4, mosaic 1.0, plus one close-up crop (1.4–3× the hole’s box) per training image</dd></div>
+            <div><dt>Data</dt><dd>train 1,268 photos + 1,206 close-ups + 171 hole-free. Validation 130, test 40, split by source photo</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="rs-card wide">
+        <h4>Metric definitions</h4>
+        <dl class="spec">
+          <div><dt>IoU</dt><dd><code>|P ∩ G| / |P ∪ G|</code> on boxes, or on masks at 160×160 prototype resolution</dd></div>
+          <div><dt>AP50</dt><dd>Area under the precision–recall curve, with a match at IoU ≥ 0.50</dd></div>
+          <div><dt>AP50–95</dt><dd>Mean of AP over IoU = 0.50, 0.55, …, 0.95</dd></div>
+          <div><dt>Hit rate</dt><dd>Share of images whose best score ≥ τ (every image holds at least one hole)</dd></div>
+          <div><dt>False-positive rate</dt><dd>Share of hole-free photos whose best score ≥ τ</dd></div>
+          <div><dt style="text-transform:none;font-size:15px">τ</dt><dd>0.5, 0.25 (live ring), 0.15 (scan keyframes)</dd></div>
+        </dl>
+        <p>Hit rate is measured under the camera’s conditions: the original photo, rotated 90° and 180°, and close-up crops centred on the largest hole at 3× and 1.6× its box (also rotated 90°).</p>
+      </div>
     </div>
   </div>
 </section>
