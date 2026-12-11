@@ -434,34 +434,6 @@
     <p class="lead">We scored the detector on photos it never saw in training. We scored the measurement in a LiDAR simulator, where the true size of every hole is known.</p>
 
     <div class="panel">
-      <h3>Measurement error by fusion method</h3>
-      <p class="sub">Mean absolute error over 20 random scenes per setting. Lower is better. The shipped server uses TSDF fusion. Noise level sets how corrupted the simulated sensor is: depth jitter of 4, 8 or 15 mm at 1.5 m, and matching drift in the camera pose and error in the detector mask (table below). Low is a clean sensor, high is a bad one, and the orbit setting adds a ±50° walk around the hole.</p>
-      <div class="seg" role="group" aria-label="Sensor noise level">
-        <button type="button" data-k="low" aria-pressed="false">Low noise</button>
-        <button type="button" data-k="mid" aria-pressed="true">Mid noise</button>
-        <button type="button" data-k="high" aria-pressed="false">High noise</button>
-        <button type="button" data-k="arc" aria-pressed="false">Mid + orbit sweep</button>
-      </div>
-      <div class="metrics" id="metrics"></div>
-      <div class="legend" aria-hidden="true"><span><i class="k-a"></i>Single frame</span><span><i class="k-b"></i>Median height map</span><span><i class="k-c"></i>TSDF fusion (shipped)</span></div>
-      <p class="note">LiDAR simulator scenes: tilted road, 1.5 mm micro-texture, irregular holes 24–56 cm wide and 3–11 cm deep, dropouts at depth edges, outliers, per-frame bias and pose drift. All 20 holes were found in every setting.</p>
-    </div>
-
-    <div class="panel">
-      <h3>The detector, held-out photos</h3>
-      <p class="sub">YOLO11n-seg trained with 180° rotation, flips, perspective warps and an extra close-up crop of every training image, because the phone looks straight down at one hole. Share of images where the live ring (score ≥ 0.25) appears.</p>
-      <div class="hit" id="hit"></div>
-      <div class="scroll"><table class="t">
-        <thead><tr><th>Split</th><th>Box mAP50</th><th>Mask mAP50</th><th>Mask mAP50–95</th></tr></thead>
-        <tbody>
-          <tr><td>Validation, 130 images</td><td class="n">0.466</td><td class="n">0.519</td><td class="n">0.283</td></tr>
-          <tr><td>Test, 40 images</td><td class="n">0.648</td><td class="n">0.633</td><td class="n">0.362</td></tr>
-        </tbody>
-      </table></div>
-      <p class="note">On 40 photos of hole-free road (manhole covers, drain grates, lane markings, wet and shadowed asphalt) that were not used in training, the ring appears on 15% at score ≥ 0.25. Test photos are from Wikimedia Commons.</p>
-    </div>
-
-    <div class="panel">
       <h3>Measurement: definitions</h3>
       <p class="sub">Every quantity the server reports, in metres, from the fused height map. <code>c</code> is the cell size, <code>h(i,j)</code> the height of a cell above the road plane (negative below it), and <code>R</code> the set of cells in the hole.</p>
       <div class="eq">area      A = |R| · c²
@@ -586,43 +558,5 @@ data       train 1,268 photos + 1,206 close-ups + 171 hole-free. Validation 130,
   </div>
 </footer>
 
-<script>
-(function(){
-  // Prototype evaluation, 20 scenes per setting. Values: [area %, volume %, depth mm] for A single frame, B median height map, C TSDF.
-  var D={
-    low :{A:[3.7,5.8,3.2],B:[8.3,4.2,3.4],C:[9.1,2.7,3.3]},
-    mid :{A:[3.0,5.7,3.5],B:[6.2,5.0,3.6],C:[6.5,3.1,3.0]},
-    high:{A:[7.6,6.4,9.5],B:[3.8,7.5,4.6],C:[3.2,3.5,4.5]},
-    arc :{A:[3.1,6.7,3.8],B:[5.5,3.8,3.4],C:[5.3,2.0,2.6]}
-  };
-  var M=[{t:"Area error",u:"%"},{t:"Volume error",u:"%"},{t:"Max-depth error",u:" mm"}];
-  var names={A:"Single",B:"Height map",C:"TSDF"}, cls={A:"k-a",B:"k-b",C:"k-c"};
-  var host=document.getElementById("metrics"), MAX=10;
-  function render(k){
-    var d=D[k], html="";
-    M.forEach(function(m,i){
-      var best=Math.min(d.A[i],d.B[i],d.C[i]);
-      html+='<div class="metric"><h4>'+m.t+'</h4>';
-      ["A","B","C"].forEach(function(a){
-        var v=d[a][i], w=Math.min(100,v/MAX*100);
-        html+='<div class="barrow'+(v===best?' win':'')+'"><span>'+names[a]+'</span><div class="track"><div class="fill '+cls[a]+'" style="width:'+w+'%"></div></div><span class="val">'+v.toFixed(1)+m.u.trim()+'</span></div>';
-      });
-      html+='</div>';
-    });
-    host.innerHTML=html;
-  }
-  var btns=document.querySelectorAll(".seg button");
-  btns.forEach(function(b){b.addEventListener("click",function(){
-    btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
-    render(b.dataset.k);
-  })});
-  render("mid");
-
-  var H=[["Original photos",.96],["Rotated 90°",.93],["Rotated 180°",.96],["Close-up 1.6×",.90],["Close-up 3×",.90],["Close-up 3×, rotated 90°",.82]];
-  document.getElementById("hit").innerHTML=H.map(function(r){
-    return '<div class="hitrow"><span>'+r[0]+'</span><div class="track"><div class="fill" style="width:'+(r[1]*100)+'%"></div></div><span class="val">'+r[1].toFixed(2)+'</span></div>';
-  }).join("");
-})();
-</script>
 </body>
 </html>
