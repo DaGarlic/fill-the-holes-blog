@@ -181,6 +181,11 @@
   section.dark .panel p,section.dark .panel .note{color:var(--muted)}
   section.dark .panel .sub{color:var(--muted)}
 
+  table.t.tight{font-size:13px}
+  table.t.tight th,table.t.tight td{padding:9px 7px}
+  .eq{font:600 13.5px/1.75 var(--mono);background:#f6efdc;border:2px solid var(--navy);border-radius:10px;padding:12px 16px;overflow-x:auto;white-space:pre;margin:10px 0 14px;color:var(--navy)}
+  .panel h4.sm{font:400 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin:22px 0 4px}
+  .panel code{font:600 .92em var(--mono)}
   .hit{display:grid;gap:10px;margin-top:6px}
   .hitrow{display:grid;grid-template-columns:190px 1fr 56px;gap:12px;align-items:center;font:700 14px/1.2 var(--body)}
   .hitrow .track{height:24px}
@@ -438,19 +443,6 @@
     </div>
 
     <div class="panel">
-      <h3>Fusing frames cuts deep-hole volume error</h3>
-      <p class="sub">Volume error on holes deeper than 8 cm (13 of 20 scenes), against the true volume. TSDF fusion of the whole sweep is the method we use.</p>
-      <div class="scroll"><table class="t">
-        <thead><tr><th>Sweep</th><th>Single frame</th><th>Median height map</th><th>TSDF</th></tr></thead>
-        <tbody>
-          <tr><td>Mid noise, side-step</td><td class="n">−6.6%</td><td class="n">−6.2%</td><td class="n"><b>−3.8%</b></td></tr>
-          <tr><td>High noise, side-step</td><td class="n">−6.6%</td><td class="n">−9.0%</td><td class="n"><b>−2.6%</b></td></tr>
-          <tr><td>Mid noise, orbit</td><td class="n">−7.2%</td><td class="n">−4.1%</td><td class="n"><b>−1.8%</b></td></tr>
-        </tbody>
-      </table></div>
-    </div>
-
-    <div class="panel">
       <h3>The detector, held-out photos</h3>
       <p class="sub">YOLO11n-seg trained with 180° rotation, flips, perspective warps and an extra close-up crop of every training image, because the phone looks straight down at one hole. Share of images where the live ring (score ≥ 0.25) appears.</p>
       <div class="hit" id="hit"></div>
@@ -462,6 +454,111 @@
         </tbody>
       </table></div>
       <p class="note">On 40 photos of hole-free road (manhole covers, drain grates, lane markings, wet and shadowed asphalt) that were not used in training, the ring appears on 15% at score ≥ 0.25. Test photos are from Wikimedia Commons.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Measurement: definitions</h3>
+      <p class="sub">Every quantity the server reports, in metres, from the fused height map. <code>c</code> is the cell size, <code>h(i,j)</code> the height of a cell above the road plane (negative below it), and <code>R</code> the set of cells in the hole.</p>
+      <div class="eq">area      A = |R| · c²
+volume    V = c² · Σ_R ( −h(i,j) )
+mean depth  d̄ = V / A
+max depth   d_max = P99 of ( −median3×3(h) ) over R
+outline   largest outer contour of R, simplified to 5 mm (Douglas–Peucker)</div>
+      <p class="sub">Volume is the amount of fill needed to bring the hole level with the fitted road plane, so it is the quantity the cartoon mayor pours.</p>
+
+      <h4 class="sm">1 · Depth pixel to world point</h4>
+      <div class="eq">x = (u − cx)/fx · z       y = (v − cy)/fy · z       u, v = pixel centre (i + ½, j + ½)
+p_world = R_cw · diag(1, −1, −1) · (x, y, z)ᵀ + t_cw      ARKit camera: +Y up, looks down −Z</div>
+
+      <h4 class="sm">2 · Road plane</h4>
+      <div class="eq">RANSAC: 3-point hypotheses, inlier if |n·(p − p0)| &lt; 12 mm, tilt of n from gravity ≤ 25°
+refit: least squares by SVD, n = right singular vector of the smallest singular value
+height: h(p) = n·(p − p0)       (negative = below the road)</div>
+      <p class="sub">The plane is fitted twice: over the whole view, then locally on a ring of road around the hole, so crossfall and camber do not read as depth.</p>
+
+      <h4 class="sm">3 · TSDF fusion into a height map</h4>
+      <div class="eq">grid: plane-aligned, 5 mm cells, voxel column z ∈ [−25 cm, +5 cm] in 5 mm steps
+for each frame k, voxel centre x:   z_x = depth of x in camera k,   d_k = measured depth at its pixel
+    s_k(x) = d_k − z_x                      (positive in front of the surface)
+    skip if s_k(x) &lt; −τ                    (occluded; τ = 2 cm)
+    t_k(x) = clip( s_k(x)/τ, −1, 1 )
+T(x) = Σ_k t_k(x) / Σ_k 1                  (mean over the frames that saw x)
+surface: first + → − crossing of T down each column,
+    h = z_a − T_a/(T_a − T_b) · Δz          (linear interpolation between voxels a and b)</div>
+      <p class="sub">Because every ray carves free space in front of the surface, a view from one side does not leave a phantom floor under a broken lip. A per-cell median of points has no such carving.</p>
+
+      <h4 class="sm">4 · Which dip is the hole</h4>
+      <div class="eq">core     connected cells with h &lt; −10 mm, at least 50 cm²
+prior    the detector mask picks the core component with the most overlap;
+         it never changes which cells count, so an under-traced mask cannot shrink the area
+rim      σ̂ = 1.4826 · MAD(h) on a road ring 5–10 cm outside the core
+         grow the core into connected cells of the 3×3-smoothed surface
+         below −max(3σ̂, 2 mm), within 3 cm of the core
+fill     enclosed holes in R are filled; unobserved cells are interpolated harmonically</div>
+
+      <h4 class="sm">Error metrics (simulator, vs. ground truth)</h4>
+      <div class="eq">area error      e_A = Â/A − 1                  volume error   e_V = V̂/V − 1
+depth error     e_d = d̂_max − d_max  (mm)
+MAPE = mean(|e|) over scenes             bias = mean(e)
+outline IoU     |Ô ∩ O| / |Ô ∪ O|,  both outlines rasterised at 2 mm in the true plane frame
+centroid offset ‖centroid(Ô) − centroid(O)‖  (mm), shoelace area centroid
+found           Â &gt; 0</div>
+      <p class="sub">Ground truth: shoelace area of the true rim polygon; volume and max depth integrated on a 1 mm grid.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Measurement: full results</h3>
+      <p class="sub">20 random scenes per row. MAPE is mean absolute percentage error; bias is the mean signed error. Depth errors are in mm. All 20 holes were found in every row. Runtime is the median measurement call on a laptop CPU in NumPy.</p>
+      <div class="scroll"><table class="t tight">
+        <thead><tr><th>Noise</th><th>Method</th><th>Area MAPE</th><th>Area bias</th><th>Volume MAPE</th><th>Volume bias</th><th>Depth MAE</th><th>Depth bias</th><th>IoU mean / min</th><th>Centroid mm</th><th>ms</th></tr></thead>
+        <tbody>
+          <tr><td>low</td><td>A single frame</td><td class="n">3.7%</td><td class="n">+3.3%</td><td class="n">5.8%</td><td class="n">−5.8%</td><td class="n">3.2</td><td class="n">−1.8</td><td class="n">0.917 / 0.843</td><td class="n">6.0</td><td class="n">35</td></tr>
+          <tr><td>low</td><td>B height map</td><td class="n">8.3%</td><td class="n">+8.3%</td><td class="n">4.2%</td><td class="n">−4.2%</td><td class="n">3.4</td><td class="n">−3.4</td><td class="n">0.923 / 0.878</td><td class="n">4.0</td><td class="n">70</td></tr>
+          <tr><td>low</td><td>C TSDF</td><td class="n">9.1%</td><td class="n">+9.1%</td><td class="n">2.7%</td><td class="n">−2.4%</td><td class="n">3.3</td><td class="n">−3.1</td><td class="n">0.919 / 0.874</td><td class="n">4.3</td><td class="n">117</td></tr>
+          <tr><td>mid</td><td>A single frame</td><td class="n">3.0%</td><td class="n">−0.7%</td><td class="n">5.7%</td><td class="n">−5.6%</td><td class="n">3.5</td><td class="n">+1.4</td><td class="n">0.894 / 0.784</td><td class="n">8.9</td><td class="n">39</td></tr>
+          <tr><td>mid</td><td>B height map</td><td class="n">6.2%</td><td class="n">+6.2%</td><td class="n">5.0%</td><td class="n">−5.0%</td><td class="n">3.6</td><td class="n">−3.1</td><td class="n">0.916 / 0.806</td><td class="n">5.4</td><td class="n">78</td></tr>
+          <tr><td>mid</td><td>C TSDF</td><td class="n">6.5%</td><td class="n">+6.5%</td><td class="n">3.1%</td><td class="n">−2.4%</td><td class="n">3.0</td><td class="n">−2.0</td><td class="n">0.914 / 0.817</td><td class="n">6.0</td><td class="n">139</td></tr>
+          <tr><td>high</td><td>A single frame</td><td class="n">7.6%</td><td class="n">−6.9%</td><td class="n">6.4%</td><td class="n">−5.8%</td><td class="n">9.5</td><td class="n">+8.7</td><td class="n">0.832 / 0.666</td><td class="n">14.9</td><td class="n">38</td></tr>
+          <tr><td>high</td><td>B height map</td><td class="n">3.8%</td><td class="n">+2.7%</td><td class="n">7.5%</td><td class="n">−7.5%</td><td class="n">4.6</td><td class="n">−2.3</td><td class="n">0.888 / 0.655</td><td class="n">10.2</td><td class="n">71</td></tr>
+          <tr><td>high</td><td>C TSDF</td><td class="n">3.2%</td><td class="n">+2.8%</td><td class="n">3.5%</td><td class="n">−1.0%</td><td class="n">4.5</td><td class="n">+2.6</td><td class="n">0.889 / 0.677</td><td class="n">10.6</td><td class="n">127</td></tr>
+          <tr><td>mid + orbit</td><td>A single frame</td><td class="n">3.1%</td><td class="n">−0.4%</td><td class="n">6.7%</td><td class="n">−6.2%</td><td class="n">3.8</td><td class="n">+1.9</td><td class="n">0.897 / 0.851</td><td class="n">8.9</td><td class="n">38</td></tr>
+          <tr><td>mid + orbit</td><td>B height map</td><td class="n">5.5%</td><td class="n">+5.3%</td><td class="n">3.8%</td><td class="n">−3.8%</td><td class="n">3.4</td><td class="n">−2.8</td><td class="n">0.924 / 0.869</td><td class="n">4.4</td><td class="n">68</td></tr>
+          <tr><td>mid + orbit</td><td>C TSDF</td><td class="n">5.3%</td><td class="n">+5.3%</td><td class="n">2.0%</td><td class="n">−1.4%</td><td class="n">2.6</td><td class="n">−1.0</td><td class="n">0.926 / 0.883</td><td class="n">4.5</td><td class="n">129</td></tr>
+        </tbody>
+      </table></div>
+      <h4 class="sm">Methods</h4>
+      <div class="eq">A  single frame      per-pixel plane fit; area = Σ |det J|, J = Jacobian of the image→plane homography;
+                      volume = Σ |det J| · depth below the plane
+B  height map        all frames back-projected, one plane, per-cell median of heights on a 1 cm grid
+C  TSDF              step 3 above (evaluation grid: 1 cm × 1 cm × 4 mm, τ = 3 cm)</div>
+      <h4 class="sm">Simulated sensor</h4>
+      <div class="scroll"><table class="t">
+        <thead><tr><th>Level</th><th>Depth σ at 1.5 m</th><th>Per-frame bias</th><th>Pose step (t / r)</th><th>Mask error</th></tr></thead>
+        <tbody>
+          <tr><td>Low</td><td class="n">4 mm</td><td class="n">2 mm</td><td class="n">1 mm / 0.05°</td><td class="n">1 px</td></tr>
+          <tr><td>Mid</td><td class="n">8 mm</td><td class="n">4 mm</td><td class="n">2 mm / 0.10°</td><td class="n">2 px</td></tr>
+          <tr><td>High</td><td class="n">15 mm</td><td class="n">7 mm</td><td class="n">4 mm / 0.20°</td><td class="n">3.5 px</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Each scene is a road tilted by crossfall (σ 1.7° per axis) with 1.5 mm micro-texture and a star-shaped hole with a broken edge, 12–28 cm radius and 3–11 cm deep. Three to six frames from a 2 s sweep at 1.0–1.45 m height. Depth passes through 0.8 px edge blur, correlated plus white noise, a 0.2% scale error, 60% dropouts at depth discontinuities, 0.3% outliers and a 2 px invalid border. The sweep is a 30–60 cm side-step, or a ±50° orbit for “orbit”.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Detector: metrics and training</h3>
+      <div class="eq">IoU(P, G)   = |P ∩ G| / |P ∪ G|            (boxes, or masks at 160×160 prototype resolution)
+AP50       area under the precision–recall curve with a match at IoU ≥ 0.50
+AP50–95    mean of AP over IoU = 0.50, 0.55, …, 0.95
+hit rate    share of images whose best score ≥ τ    (every image holds at least one hole)
+false-positive rate   share of hole-free photos whose best score ≥ τ
+τ           0.5 · 0.25 (live ring) · 0.15 (scan keyframes)</div>
+      <p class="sub">Hit rate is measured under the camera’s conditions: the original photo, rotated 90° and 180°, and close-up crops centred on the largest hole at 3× and 1.6× its box (also rotated 90°).</p>
+      <div class="eq">model      YOLO11n-seg, 2.85 M parameters, 640×640 input, 5.9 MB FP16 Core ML, no NMS in the graph
+outputs    [1, 37, 8400] = 4 box + 1 score + 32 mask coefficients per anchor;  [1, 32, 160, 160] prototypes
+mask       σ( coefficients · prototypes ), cropped to the box
+training   60 epochs, batch 16, AdamW (lr 0.002, auto), 10 closing epochs without mosaic, Apple MPS
+augment    rotation ±180°, flipud 0.5, fliplr 0.5, scale 0.7, translate 0.1, perspective 0.0005,
+           HSV 0.015 / 0.7 / 0.4, mosaic 1.0, plus one close-up crop (1.4–3× the hole’s box) per training image
+data       train 1,268 photos + 1,206 close-ups + 171 hole-free; val 130; test 40; split by source photo</div>
     </div>
   </div>
 </section>
