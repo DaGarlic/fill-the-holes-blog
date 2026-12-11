@@ -409,7 +409,7 @@
         </div>
         <div class="d">
           <h4>2 · Measurement</h4>
-          <p>Each LiDAR depth pixel is back-projected through the camera pose and intrinsics into world space. RANSAC tries many random three-point planes and keeps the one most points agree on, first over the whole view and then locally around the hole, so camber doesn't read as depth. All frames are fused into one top-down height map with a TSDF (truncated signed distance volume), which sees under the broken lip that a single view can't. Depth is the signed distance below the fitted plane; area, volume and a 3D outline follow from the cells that sit below it.</p>
+          <p>Each LiDAR depth pixel is back-projected through the camera pose and intrinsics into world space. RANSAC tries many random three-point planes and keeps the one most points agree on, first over the whole view and then locally around the hole, so camber doesn't read as depth. All frames are fused into one top-down height map with a TSDF (truncated signed distance volume), which sees under the broken lip that a single view can't. Depth is the signed distance below the fitted plane. Area, volume and a 3D outline follow from the cells that sit below it.</p>
         </div>
         <div class="d">
           <h4>3 · Filling</h4>
@@ -485,7 +485,7 @@ height: h(p) = n·(p − p0)       (negative = below the road)</div>
       <div class="eq">grid: plane-aligned, 5 mm cells, voxel column z ∈ [−25 cm, +5 cm] in 5 mm steps
 for each frame k, voxel centre x:   z_x = depth of x in camera k,   d_k = measured depth at its pixel
     s_k(x) = d_k − z_x                      (positive in front of the surface)
-    skip if s_k(x) &lt; −τ                    (occluded; τ = 2 cm)
+    skip if s_k(x) &lt; −τ                    (occluded, with τ = 2 cm)
     t_k(x) = clip( s_k(x)/τ, −1, 1 )
 T(x) = Σ_k t_k(x) / Σ_k 1                  (mean over the frames that saw x)
 surface: first + → − crossing of T down each column,
@@ -494,17 +494,17 @@ surface: first + → − crossing of T down each column,
 
       <h4 class="sm">4 · Which dip is the hole</h4>
       <div class="eq">core     connected cells with h &lt; −10 mm, at least 50 cm²
-prior    the detector mask picks the core component with the most overlap;
+prior    the detector mask picks the core component with the most overlap,
          it never changes which cells count, so an under-traced mask cannot shrink the area
 rim      σ̂ = 1.4826 · MAD(h) on a road ring 5–10 cm outside the core
          grow the core into connected cells of the 3×3-smoothed surface
          below −max(3σ̂, 2 mm), within 3 cm of the core
-fill     enclosed holes in R are filled; unobserved cells are interpolated harmonically</div>
+fill     enclosed holes in R are filled and unobserved cells are interpolated harmonically</div>
 
       <h4 class="sm">Error metrics</h4>
       <div class="eq">area error      mean | Â/A − 1 |            volume error   mean | V̂/V − 1 |
 depth error     mean | d̂max − dmax |        outline IoU     |Ô ∩ O| / |Ô ∪ O|, both rasterised at 2 mm</div>
-      <p class="sub">Means are over scenes. Ground truth: shoelace area of the true rim polygon; volume and max depth integrated on a 1 mm grid.</p>
+      <p class="sub">Means are over scenes. Ground truth is the shoelace area of the true rim polygon, with volume and max depth integrated on a 1 mm grid.</p>
     </div>
 
     <div class="panel">
@@ -528,12 +528,12 @@ false-positive rate   share of hole-free photos whose best score ≥ τ
 τ           0.5 · 0.25 (live ring) · 0.15 (scan keyframes)</div>
       <p class="sub">Hit rate is measured under the camera’s conditions: the original photo, rotated 90° and 180°, and close-up crops centred on the largest hole at 3× and 1.6× its box (also rotated 90°).</p>
       <div class="eq">model      YOLO11n-seg, 2.85 M parameters, 640×640 input, 5.9 MB FP16 Core ML, no NMS in the graph
-outputs    [1, 37, 8400] = 4 box + 1 score + 32 mask coefficients per anchor;  [1, 32, 160, 160] prototypes
+outputs    [1, 37, 8400] = 4 box + 1 score + 32 mask coefficients per anchor, and [1, 32, 160, 160] prototypes
 mask       σ( coefficients · prototypes ), cropped to the box
 training   60 epochs, batch 16, AdamW (lr 0.002, auto), 10 closing epochs without mosaic, Apple MPS
 augment    rotation ±180°, flipud 0.5, fliplr 0.5, scale 0.7, translate 0.1, perspective 0.0005,
            HSV 0.015 / 0.7 / 0.4, mosaic 1.0, plus one close-up crop (1.4–3× the hole’s box) per training image
-data       train 1,268 photos + 1,206 close-ups + 171 hole-free; val 130; test 40; split by source photo</div>
+data       train 1,268 photos + 1,206 close-ups + 171 hole-free. Validation 130, test 40, split by source photo</div>
     </div>
   </div>
 </section>
@@ -579,7 +579,7 @@ data       train 1,268 photos + 1,206 close-ups + 171 hole-free; val 130; test 4
       </div>
       <div>
         <h4>Credits</h4>
-        <p>Pothole dataset: abdulmohsen fahad, “road damage Dataset”, Roboflow Universe, 2023, <a href="https://universe.roboflow.com/abdulmohsen-fahad-f7pdw/road-damage-xvt2d/dataset/3">CC BY 4.0</a>. Extra pothole data: imacs, “Pothole Detection Dataset_90”, and gurgen-hovsepyan, “pothole-detection”, both Roboflow Universe, CC BY 4.0; the second set has boxes only, so its masks were generated with SAM 2. Hole-free road photos: 57 images from Wikimedia Commons under CC0, public-domain or CC BY terms, listed with authors in the project repository (<code>training/data/negatives_train/ATTRIBUTION.csv</code>). Detector: <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLO11</a>. Voice lines: a human voice actor (impression).</p>
+        <p>Pothole dataset: abdulmohsen fahad, “road damage Dataset”, Roboflow Universe, 2023, <a href="https://universe.roboflow.com/abdulmohsen-fahad-f7pdw/road-damage-xvt2d/dataset/3">CC BY 4.0</a>. Extra pothole data: imacs, “Pothole Detection Dataset_90”, and gurgen-hovsepyan, “pothole-detection”, both Roboflow Universe, CC BY 4.0. The second set has boxes only, so its masks were generated with SAM 2. Hole-free road photos: 57 images from Wikimedia Commons under CC0, public-domain or CC BY terms, listed with authors in the project repository (<code>training/data/negatives_train/ATTRIBUTION.csv</code>). Detector: <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLO11</a>. Voice lines: a human voice actor (impression).</p>
       </div>
     </div>
     <div class="paid">Paid for by the Committee to Re-Elect Smooth Asphalt. Authorized by nobody. No holes were harmed.</div>
