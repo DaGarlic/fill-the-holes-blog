@@ -501,14 +501,10 @@ rim      σ̂ = 1.4826 · MAD(h) on a road ring 5–10 cm outside the core
          below −max(3σ̂, 2 mm), within 3 cm of the core
 fill     enclosed holes in R are filled; unobserved cells are interpolated harmonically</div>
 
-      <h4 class="sm">Error metrics (simulator, vs. ground truth)</h4>
-      <div class="eq">area error      e_A = Â/A − 1                  volume error   e_V = V̂/V − 1
-depth error     e_d = d̂_max − d_max  (mm)
-MAPE = mean(|e|) over scenes             bias = mean(e)
-outline IoU     |Ô ∩ O| / |Ô ∪ O|,  both outlines rasterised at 2 mm in the true plane frame
-centroid offset ‖centroid(Ô) − centroid(O)‖  (mm), shoelace area centroid
-found           Â &gt; 0</div>
-      <p class="sub">Ground truth: shoelace area of the true rim polygon; volume and max depth integrated on a 1 mm grid.</p>
+      <h4 class="sm">Error metrics</h4>
+      <div class="eq">area error      mean | Â/A − 1 |            volume error   mean | V̂/V − 1 |
+depth error     mean | d̂max − dmax |        outline IoU     |Ô ∩ O| / |Ô ∪ O|, both rasterised at 2 mm</div>
+      <p class="sub">Means are over scenes. Ground truth: shoelace area of the true rim polygon; volume and max depth integrated on a 1 mm grid.</p>
     </div>
 
     <div class="panel">
