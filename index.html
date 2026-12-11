@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill the Holes! A CS180 project</title>
+<meta name="description" content="An iPhone app that finds a pothole, measures it in 3D with LiDAR, and has a cartoon mayor pour cement into it. A computer vision write-up with a parody campaign.">
+<style>
+  /* Layout idea: a campaign-trail broadsheet. Blue sunburst hero, cream "platform" sections, navy fine print. */
+  @font-face{font-family:"Shrikhand";src:url(media/fonts/Shrikhand-Regular.ttf);font-display:swap}
+  @font-face{font-family:"Anton";src:url(media/fonts/Anton-Regular.ttf);font-display:swap}
+  @font-face{font-family:"Barlow";src:url(media/fonts/Barlow-500.woff2) format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"Barlow";src:url(media/fonts/Barlow-700.woff2) format("woff2");font-weight:700;font-display:swap}
+  @font-face{font-family:"Barlow";src:url(media/fonts/Barlow-800.woff2) format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url(media/fonts/SpaceMono-Regular.ttf);font-weight:400;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url(media/fonts/SpaceMono-Bold.ttf);font-weight:700;font-display:swap}
+
+  :root{
+    --blue:#1d3fbf; --navy:#0e1550; --gold:#f9b300; --orange:#ee6c1a; --cream:#fdf3e0; --paper:#fffaf0; --ink:#0e1550; --muted:#4a4f78; --asphalt:#2c2e3a;
+    --display:"Shrikhand","Georgia",serif; --label:"Anton","Impact","Arial Narrow",sans-serif; --body:"Barlow","Helvetica Neue",Arial,sans-serif; --mono:"Space Mono",Menlo,monospace;
+    --shadow:6px 6px 0 var(--navy);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--cream);color:var(--ink);font:500 18px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+  img,video{max-width:100%;display:block}
+  a{color:var(--blue)}
+  a:focus-visible,button:focus-visible,summary:focus-visible,video:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+  .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+  .narrow{width:min(720px,100% - 40px);margin-inline:auto}
+  h1,h2,h3{text-wrap:balance;margin:0}
+  p{margin:0 0 1em}
+  .eyebrow{font:400 14px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  .mono{font-family:var(--mono)}
+
+  /* Ticker */
+  .ticker{background:var(--navy);color:var(--gold);font:400 14px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;overflow:hidden;white-space:nowrap;border-bottom:4px solid var(--gold)}
+  .ticker-track{display:inline-flex;gap:48px;padding:11px 0;animation:tick 48s linear infinite}
+  .ticker-track span::before{content:"★";margin-right:48px;color:var(--orange)}
+  @keyframes tick{to{transform:translateX(-50%)}}
+
+  /* Nav */
+  nav.bar{position:sticky;top:0;z-index:20;background:rgba(253,243,224,.94);backdrop-filter:blur(8px);border-bottom:3px solid var(--navy)}
+  nav.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0}
+  nav.bar b{font:400 22px/1 var(--display);color:var(--blue)}
+  nav.bar ul{display:flex;gap:6px;list-style:none;margin:0;padding:0;overflow-x:auto}
+  nav.bar a{display:block;padding:8px 12px;border-radius:999px;font:400 14px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--navy);white-space:nowrap}
+  nav.bar a:hover{background:var(--gold)}
+
+  /* Hero */
+  .hero{position:relative;background:var(--blue);color:#fff;overflow:hidden;border-bottom:6px solid var(--navy)}
+  .hero::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at 62% 58%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 12deg);pointer-events:none}
+  .hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:end;padding-top:56px}
+  .hero-copy{padding-bottom:56px}
+  .hero h1{font:400 clamp(54px,9.4vw,118px)/.92 var(--display);color:var(--gold);text-shadow:5px 5px 0 var(--navy);margin:14px 0 22px;transform:rotate(-2deg);transform-origin:left bottom}
+  .hero .tag{font:400 clamp(22px,3vw,34px)/1.1 var(--label);letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
+  .hero .tag em{font-style:normal;color:var(--gold)}
+  .hero p.lede{font-size:20px;max-width:520px;color:#e7ecff}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .btn{display:inline-block;padding:14px 22px;border-radius:14px;border:3px solid var(--navy);font:400 18px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--navy);transition:transform .12s,box-shadow .12s}
+  .btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--navy)}
+  .btn.gold{background:var(--gold);color:var(--navy)}
+  .btn.ghost{background:#fff;color:var(--navy)}
+  .hero-art{position:relative;justify-self:center;align-self:end;width:min(420px,100%)}
+  .hero-art img.mayor{width:78%;margin-inline:auto;filter:drop-shadow(10px 12px 0 rgba(14,21,80,.45))}
+  .hole-shadow{position:absolute;left:8%;right:8%;bottom:-10px;height:46px;border-radius:50%;background:radial-gradient(ellipse at center,#14161c 0 55%,#2c2e3a 56% 100%);box-shadow:0 6px 0 #0a0c14}
+  .sticker{position:absolute;filter:drop-shadow(3px 4px 0 rgba(14,21,80,.5))}
+  .sticker.a{width:150px;right:-6px;top:-8px;transform:rotate(9deg)}
+  .sticker.b{width:130px;left:-26px;top:38%;transform:rotate(-10deg)}
+  .parody-chip{position:absolute;left:0;bottom:0;z-index:2;background:var(--gold);color:var(--navy);font:400 13px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;padding:7px 12px;border:2px solid var(--navy);transform:rotate(-2deg)}
+
+  /* Stat tape */
+  .tape{background:var(--gold);border-bottom:6px solid var(--navy)}
+  .tape .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .tape div.s{padding:22px 18px;border-right:3px solid var(--navy)}
+  .tape div.s:last-child{border-right:0}
+  .tape b{display:block;font:400 clamp(34px,4.4vw,52px)/1 var(--label);color:var(--navy);font-variant-numeric:tabular-nums}
+  .tape span{font:700 14px/1.3 var(--body);color:var(--navy);text-transform:uppercase;letter-spacing:.06em}
+
+  section{padding:84px 0}
+  section h2{font:400 clamp(36px,5vw,58px)/1 var(--display);color:var(--blue);margin:8px 0 18px}
+  section.dark{background:var(--navy);color:#fff}
+  section.dark h2{color:var(--gold)}
+  section.dark .eyebrow{color:var(--gold)}
+  section.dark p{color:#d9defa}
+  .lead{font-size:21px;max-width:680px}
+
+  /* Video */
+  .screen{position:relative;border:4px solid var(--navy);border-radius:18px;background:#000;box-shadow:var(--shadow);overflow:hidden}
+  .screen video{width:100%;aspect-ratio:16/9;object-fit:contain}
+  .cap{font:500 14px/1.5 var(--body);color:var(--muted);margin-top:14px}
+  section.dark .cap{color:#aab2e6}
+  .live-badge{position:absolute;left:12px;top:12px;background:var(--orange);color:#fff;font:400 13px/1 var(--label);letter-spacing:.12em;padding:6px 10px;border-radius:6px;text-transform:uppercase;pointer-events:none}
+
+  /* Platform planks */
+  .planks{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
+  .plank{background:var(--paper);border:3px solid var(--navy);border-radius:16px;padding:22px 20px 24px;box-shadow:var(--shadow);position:relative}
+  .plank .n{position:absolute;top:-18px;left:16px;width:38px;height:38px;border-radius:50%;background:var(--orange);color:#fff;font:400 22px/38px var(--label);text-align:center;border:3px solid var(--navy)}
+  .plank h3{font:400 28px/1 var(--label);text-transform:uppercase;letter-spacing:.03em;margin:8px 0 10px}
+  .plank p{font-size:16px;line-height:1.5;margin:0}
+  .plank .where{display:inline-block;margin-top:14px;font:700 12px/1 var(--mono);color:var(--blue);background:#e3e9ff;padding:5px 8px;border-radius:6px}
+
+  /* Method */
+  .method{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
+  .phone{width:100%;max-width:300px;margin-inline:auto;border:10px solid var(--navy);border-radius:42px;background:var(--navy);box-shadow:var(--shadow);overflow:hidden}
+  .phone img{width:100%;border-radius:30px}
+  .phone.bare{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+  .phone.bare img{border-radius:0}
+  .steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:16px}
+  .steps li{counter-increment:s;background:var(--paper);border:3px solid var(--navy);border-radius:14px;padding:16px 18px 16px 70px;position:relative}
+  .steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--gold);font:400 24px/40px var(--label);text-align:center}
+  .steps b{font:400 20px/1.2 var(--label);letter-spacing:.04em;text-transform:uppercase;display:block;margin-bottom:2px}
+  .steps span{font-size:16px;line-height:1.5;display:block}
+  .pullout{margin:40px 0 0;background:var(--gold);border:3px solid var(--navy);border-radius:16px;padding:22px 26px;box-shadow:var(--shadow);font:400 clamp(22px,2.6vw,30px)/1.25 var(--label);letter-spacing:.02em;color:var(--navy);text-transform:uppercase}
+  .pullout small{display:block;margin-top:8px;font:700 13px/1.4 var(--body);letter-spacing:.04em;text-transform:none;opacity:.85}
+
+
+  /* Methodology diagram */
+  .flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center;margin-top:34px}
+  .stage{background:var(--paper);border:3px solid var(--navy);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;height:100%}
+  .stage header{background:#ebbb55;border-bottom:3px solid var(--navy);padding:16px 14px 14px;text-align:center;color:var(--navy)}
+  .stage header svg{width:34px;height:34px;display:block;margin:0 auto 6px}
+  .stage h3{font:400 clamp(22px,2.2vw,30px)/1 var(--label);text-transform:uppercase;letter-spacing:.01em}
+  .stage ol{list-style:none;counter-reset:q;margin:0;padding:22px 20px;display:grid;gap:18px}
+  .stage li{counter-increment:q;position:relative;padding-left:46px;font:700 17px/1.35 var(--body)}
+  .stage li::before{content:counter(q);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--gold);font:400 18px/32px var(--label);text-align:center}
+  .arrow{font-size:38px;color:var(--navy);line-height:1}
+  .arch{display:grid;grid-template-columns:1fr auto 1.1fr 1fr;gap:0;margin-top:28px;background:var(--navy);color:#fff;border-radius:18px;padding:16px;align-items:center}
+  .arch .node{display:flex;gap:16px;align-items:center;padding:6px 12px}
+  .arch .node svg{width:40px;height:40px;flex:none;color:var(--gold)}
+  .arch h4{margin:0 0 4px;font:400 22px/1 var(--label);text-transform:uppercase;color:var(--gold)}
+  .arch p{margin:0;font-size:15px;line-height:1.35;color:#fff}
+  .arch .wire{display:grid;gap:6px;font:700 13px/1 var(--mono);color:#fff;text-align:center;padding:0 10px}
+    .arch .db{background:#fff;color:var(--navy);border-radius:12px;padding:14px 16px;margin-left:12px}
+  .arch .db svg{color:var(--navy)} .arch .db h4{color:var(--navy)} .arch .db p{color:var(--navy)}
+  .sub-h{font:400 28px/1 var(--label);letter-spacing:.04em;text-transform:uppercase;margin:56px 0 20px;color:var(--navy)}
+  .detail{display:grid;gap:16px}
+  .detail .d{background:var(--paper);border:3px solid var(--navy);border-radius:14px;padding:16px 20px}
+  .detail h4{margin:0 0 4px;font:400 20px/1.2 var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--blue)}
+  .detail p{margin:0;font-size:16px;line-height:1.55}
+
+
+  .pm{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start;margin-top:24px}
+  .pm-text h3{font:400 28px/1 var(--label);letter-spacing:.04em;text-transform:uppercase;color:var(--blue);margin:0 0 10px}
+  .pm-text h3:not(:first-child){margin-top:30px}
+  .pm-text p{max-width:62ch}
+  .ref{font:700 12px/1 var(--mono);text-decoration:none;color:var(--blue);vertical-align:super}
+  .ref:hover{text-decoration:underline}
+  .srcnote{font-size:13px;color:var(--muted);margin:10px 0 0}
+  .needs{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .needs span{background:var(--gold);border:3px solid var(--navy);border-radius:999px;padding:8px 16px;font:400 17px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;box-shadow:3px 3px 0 var(--navy)}
+  .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:32px}
+  .shots figure{margin:0}
+  .shots .phone{max-width:260px}
+
+  /* Figure grids */
+  .twoup{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;align-items:start}
+  .fig img.crop{aspect-ratio:4/3;object-fit:cover;object-position:50% 62%}
+  .fig{margin:0}
+  .fig img{width:100%;border:3px solid var(--navy);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+
+  /* Chart panel */
+  .panel{background:var(--paper);border:3px solid var(--navy);border-radius:18px;padding:26px;box-shadow:var(--shadow);margin-top:30px;color:var(--ink)}
+  .panel h3{font:400 24px/1.1 var(--label);letter-spacing:.04em;text-transform:uppercase}
+  .panel .sub{font-size:15px;color:var(--muted);margin:4px 0 18px}
+  .seg{display:inline-flex;flex-wrap:wrap;gap:6px;background:#e9e1cc;padding:5px;border-radius:12px;margin-bottom:22px}
+  .seg button{font:400 15px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;border:0;background:transparent;color:var(--navy);padding:10px 14px;border-radius:8px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--navy);color:var(--gold)}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+  .metric h4{margin:0 0 10px;font:400 16px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .barrow{display:grid;grid-template-columns:74px 1fr 52px;align-items:center;gap:8px;margin-bottom:8px;font:700 13px/1 var(--mono)}
+  .track{height:20px;background:#ece4cf;border-radius:5px;position:relative;overflow:hidden}
+  .fill{height:100%;border-radius:5px;transition:width .45s cubic-bezier(.2,.8,.2,1);min-width:2px}
+  .k-a{background:#8f98c9}.k-b{background:var(--orange)}.k-c{background:var(--blue)}
+  .barrow.win .val{color:var(--blue)}
+  .barrow .val{text-align:right;font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:6px;font:700 13px/1 var(--body)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .note{font-size:14px;color:var(--muted);margin:16px 0 0}
+  section.dark .panel p,section.dark .panel .note{color:var(--muted)}
+  section.dark .panel .sub{color:var(--muted)}
+
+  .hit{display:grid;gap:10px;margin-top:6px}
+  .hitrow{display:grid;grid-template-columns:190px 1fr 56px;gap:12px;align-items:center;font:700 14px/1.2 var(--body)}
+  .hitrow .track{height:24px}
+  .hitrow .fill{background:var(--blue)}
+  .hitrow .val{font:700 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+
+  table.t{width:100%;border-collapse:collapse;font-size:15px;margin-top:18px}
+  .scroll{overflow-x:auto}
+  table.t th,table.t td{padding:10px 12px;border-bottom:2px solid #e3d9bf;text-align:left;white-space:nowrap}
+  table.t th{font:400 14px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  table.t td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+  /* Voice lines */
+  .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+  .quote{background:#fff;color:var(--navy);border:3px solid var(--gold);border-radius:16px;padding:20px;position:relative;font:400 22px/1.2 var(--label);letter-spacing:.02em;text-transform:uppercase}
+  .quote small{display:block;margin-top:12px;font:700 12px/1.3 var(--mono);letter-spacing:.04em;color:var(--muted);text-transform:none}
+
+  /* Promises */
+  .promises{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:30px}
+  .card p{margin:0;font-size:16.5px;line-height:1.5}
+  .card{background:var(--paper);border:3px solid var(--navy);border-radius:18px;padding:26px;box-shadow:var(--shadow)}
+  .card h3{font:400 26px/1 var(--label);letter-spacing:.04em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+  .card h3 .stamp{font:400 13px/1 var(--label);letter-spacing:.14em;padding:6px 9px;border-radius:6px;color:#fff}
+  .kept .stamp{background:#1f7a4a}
+  .broken .stamp{background:#b3261e}
+  .card ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+  .card li{padding-left:28px;position:relative;font-size:16.5px;line-height:1.5}
+  .card li::before{position:absolute;left:0;top:1px;font:700 18px/1.2 var(--mono)}
+  .kept li::before{content:"✓";color:#1f7a4a}
+  .broken li::before{content:"✗";color:#b3261e}
+  .card li b{font-weight:800}
+
+  .callout{background:var(--gold);border:3px solid var(--navy);border-radius:14px;padding:16px 20px;font-size:16px;line-height:1.5;margin-top:26px;box-shadow:4px 4px 0 var(--navy)}
+  .callout b{font:400 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;margin-right:6px}
+
+  /* Footer */
+  footer{background:var(--navy);color:#c9d0ff;padding:56px 0 64px;font-size:15px}
+  footer .grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:36px}
+  footer h4{font:400 16px/1 var(--label);letter-spacing:.12em;color:var(--gold);text-transform:uppercase;margin:0 0 12px}
+  footer .paid{margin-top:36px;padding-top:18px;border-top:2px dashed rgba(255,255,255,.25);font:700 12px/1.6 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:#9aa3e0}
+  footer a{color:var(--gold)}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr}
+    .hero-copy{padding-bottom:0}
+    .hero-art{margin-top:10px}
+    .tape .wrap{grid-template-columns:1fr 1fr}
+    .tape div.s:nth-child(2){border-right:0}
+    .tape div.s:nth-child(-n+2){border-bottom:3px solid var(--navy)}
+    .planks{grid-template-columns:1fr 1fr}
+    .method{grid-template-columns:1fr}
+    .pm{grid-template-columns:1fr}
+    .shots{grid-template-columns:1fr 1fr}
+    .flow{grid-template-columns:1fr}
+    .arrow{transform:rotate(90deg);justify-self:center}
+    .arch{grid-template-columns:1fr}
+    .arch .db{margin:10px 0 0}
+    .arch .wire{grid-auto-flow:column;padding:8px 0}
+    .metrics,.quotes,.promises,.twoup,footer .grid{grid-template-columns:1fr}
+    nav.bar b{display:none}
+  }
+  @media (max-width:520px){
+    section{padding:60px 0}
+    .shots{grid-template-columns:1fr}
+    table.t{font-size:13px}
+    table.t th,table.t td{padding:8px 5px;white-space:normal}
+    table.t th{font-size:12px;letter-spacing:.04em}
+    .hitrow{grid-template-columns:1fr 56px}
+    .hitrow .track{grid-column:1 / -1;order:3}
+    .sticker.b{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){.ticker-track{animation:none}.fill{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>Paid for by the Committee to Re-Elect Smooth Asphalt</span><span>He fills. You score.</span><span>Endorsed by gravel, bitumen and one traffic cone</span><span>Parody · student project · not affiliated with anyone</span><span>Vote yes on level roads</span><span>Now measuring in three dimensions</span>
+    <span>Paid for by the Committee to Re-Elect Smooth Asphalt</span><span>He fills. You score.</span><span>Endorsed by gravel, bitumen and one traffic cone</span><span>Parody · student project · not affiliated with anyone</span><span>Vote yes on level roads</span><span>Now measuring in three dimensions</span>
+  </div>
+</div>
+
+<nav class="bar" aria-label="Sections">
+  <div class="wrap">
+    <b>Fill the Holes!</b>
+    <ul>
+      <li><a href="#watch">Watch</a></li>
+      <li><a href="#platform">Why</a></li>
+      <li><a href="#method">Method</a></li>
+      <li><a href="#results">Results</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <div class="eyebrow" style="color:var(--gold)">CS180 computer vision project</div>
+      <h1>Fill the Holes!</h1>
+      <div class="tag">Spot a pothole. <em>He brings the bucket.</em></div>
+      <p class="lede">An iPhone finds a pothole, measures its area, depth and volume in 3D with LiDAR, then a cartoon mayor walks over in AR and pours exactly enough cement to level it.</p>
+      <div class="cta">
+        <a class="btn gold" href="#watch">Watch him work</a>
+        <a class="btn ghost" href="#method">Read the method</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img class="sticker a" src="media/img/points-burst.png" alt="">
+      <img class="sticker b" src="media/img/i-filled-a-hole.png" alt="">
+      <img class="mayor" src="media/img/pour_web_hero.png" alt="Cartoon mayor in a web-pattern suit tipping a bucket of cement" width="400" height="860">
+      <div class="hole-shadow"></div>
+      <div class="parody-chip">Cartoon parody</div>
+    </div>
+  </div>
+</header>
+
+<div class="tape" role="list" aria-label="Key numbers">
+  <div class="wrap">
+    <div class="s" role="listitem"><b>~2 s</b><span>One sweep of the phone</span></div>
+    <div class="s" role="listitem"><b>2–4%</b><span>Volume error vs. ground truth</span></div>
+    <div class="s" role="listitem"><b>5.9 MB</b><span>Detector, on the phone</span></div>
+    <div class="s" role="listitem"><b>256×192</b><span>Pixels of LiDAR depth</span></div>
+  </div>
+</div>
+
+<section id="watch">
+  <div class="wrap">
+    <div class="eyebrow">Campaign trail footage</div>
+    <h2>Watch him work</h2>
+    <p class="lead">The whole loop on a real street: find the hole, scan it, measure it, fill it.</p>
+    <div class="screen" style="margin-top:28px">
+      <span class="live-badge">Real street · real LiDAR</span>
+      <video controls preload="metadata" playsinline poster="media/img/poster-ad.png" src="media/ad.mp4" aria-label="Screen recording of the app scanning and filling a real pothole"></video>
+    </div>
+    <p class="cap">Recorded on a LiDAR iPhone. The measuring step is sped up.</p>
+  </div>
+</section>
+
+<section id="platform" style="background:var(--paper);border-block:6px solid var(--navy)">
+  <div class="wrap">
+    <div class="eyebrow">The case for the candidate</div>
+    <h2>The problem and why we built this</h2>
+    <div class="pm">
+      <div class="pm-text">
+        <h3>The problem</h3>
+        <p>New York filled its 100,000th pothole of 2026 in April, with Mayor Mamdani helping on Staten Island <a class="ref" href="https://www.nyc.gov/mayors-office/news/2026/04/mayor-mamdani-fills-100-000th-pothole-in-first-100-days">[5]</a>, and its 200,000th in September, on Troutman Street in Bushwick <a class="ref" href="https://ny1.com/nyc/all-boroughs/traffic_and_transit/2026/09/17/mamdani-helps-repair-city-s-200-000th-pothole-of-the-year-">[6]</a>. Fixing them is a big, visible part of the job.</p>
+        <p>Potholes cost drivers real money. AAA estimated that pothole damage cost US drivers $26.5 billion in 2021, at close to $600 per repair, and that about one in ten drivers had a repair-worthy hit <a class="ref" href="https://newsroom.aaa.com/2022/03/aaa-potholes-pack-a-punch-as-drivers-pay-26-5-billion-in-related-vehicle-repairs/">[1]</a>.</p>
+        <p>Cities decide what to fix first by how big the hole is. Halifax puts holes at least 25 cm across and 8 cm deep in its top priority class <a class="ref" href="https://www.halifax.ca/transportation/streets-sidewalks/paving-repair/report-a-pothole">[2]</a>. Jackson, Tennessee repairs holes at least 2 inches deep and over 5 inches across <a class="ref" href="https://jacksontn.gov/government/departments/street/potholes">[3]</a>. Calgary inspects each request, then ranks the repair on a five-point scale of severity, safety and location <a class="ref" href="https://www.calgary.ca/roads/maintenance/pothole-repair.html">[4]</a>.</p>
+        <p>Those rules all need a width and a depth. A single photo can't supply either, because one image has no scale and no depth cue, so a person has to go and measure.</p>
+        <h3>The motivation</h3>
+        <p>iPhone Pro models have a LiDAR sensor that returns a depth image, which gives the depth cue a photo lacks. Computer vision then finds the hole in the camera view, fits the road surface around it, and measures area, maximum depth and volume. A report can then say how wide and deep the hole is, so it can be checked against size rules like the ones above, and how many litres of fill it needs.</p>
+        <p>A measured report only helps if someone files it, and measuring a hole is a chore. So we turned the scan into a game. A cartoon mayor walks over in AR and pours in the measured volume, and the fixed spot goes on a shared map with points and a leaderboard.</p>
+        <p class="srcnote">Sources: [1] AAA Newsroom, March 2022. [2] Halifax Regional Municipality, report a pothole. [3] City of Jackson, TN, pothole repair policy. [4] City of Calgary, pothole repair. [5] NYC Mayor's Office, April 2026. [6] NY1, 17 September 2026.</p>
+        <p class="srcnote" style="margin-top:22px">Every scan produces:</p>
+        <div class="needs" style="margin-top:8px" aria-label="What each scan produces">
+          <span>Where</span><span>How wide</span><span>How deep</span><span>How much fill</span>
+        </div>
+      </div>
+      <figure class="fig pm-fig">
+        <div class="phone"><img src="media/img/real-ticket.jpg" alt="The app's repair ticket for a real pothole: 1537 square centimetres, 50 by 39 cm, 2.2 cm deep, 2.1 litres, stamped fixed" loading="lazy"></div>
+        <figcaption class="cap" style="text-align:center">The repair ticket from a real scan.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="eyebrow">The policy paper</div>
+    <h2>Methodology</h2>
+    <p class="lead">The phone captures the scan and runs the AR. The server does the geometry and builds the repair patch. Each of the three stages below takes the output of the one before it.</p>
+
+    <div class="flow" role="group" aria-label="Pipeline: identification, measurement, filling">
+      <article class="stage">
+        <header><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Pothole identification</h3></header>
+        <ol>
+          <li>Fine-tuned YOLO11n-seg to detect potholes</li>
+          <li>Augmented training dataset with rotated and zoomed photos of potholes to improve detection rates</li>
+          <li>Instance segmentation labels pixels which form the pothole</li>
+        </ol>
+      </article>
+      <div class="arrow" aria-hidden="true">➜</div>
+      <article class="stage">
+        <header><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h3>Physical measurement</h3></header>
+        <ol>
+          <li>LiDAR to estimate coordinate of pixel in physical space</li>
+          <li>RANSAC to find a flat surface around the identified pothole</li>
+          <li>Pothole depth is estimated as the distance below the surface plane</li>
+        </ol>
+      </article>
+      <div class="arrow" aria-hidden="true">➜</div>
+      <article class="stage">
+        <header><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3l7 7-3 3-7-7zM10.5 8.5L4 15a3 3 0 004 4l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><h3>Hole filling</h3></header>
+        <ol>
+          <li>Homography to view the pothole image from above</li>
+          <li>Image quilting (texture synthesis) to fill the hole with texture matching the surrounding road</li>
+          <li>Poisson blending to hide the filling's edges</li>
+        </ol>
+      </article>
+    </div>
+
+    <div class="arch">
+      <div class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><div><h4>iPhone app</h4><p>Camera + LiDAR depth sensor<br>Detection and AR animation</p></div></div>
+      <div class="wire" aria-hidden="true"><span>scan ➜</span><span>⟵ results</span></div>
+      <div class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="14" width="18" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7 7h.01M7 17h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><div><h4>Python server (FastAPI)</h4><p>Measures the pothole and<br>makes the road patch</p></div></div>
+      <div class="node db"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><div><h4>Database (SQLite)</h4><p>Holes, photos, leaderboard</p></div></div>
+    </div>
+
+    <h3 class="sub-h">Under the hood</h3>
+    <div class="method">
+      <div class="detail">
+        <div class="d">
+          <h4>1 · Identification</h4>
+          <p>The phone looks straight down at one hole, while public pothole photos are mostly taken from car height. So the model is trained on public CC BY pothole sets plus 57 photos of manhole covers, drains and road markings that contain no hole, with 180° rotation, flips, perspective warps and an extra close-up crop of every training image. Segmentation gives a pixel mask per hole, which is then used as a prior: it picks which dip to measure, and depth measures it.</p>
+        </div>
+        <div class="d">
+          <h4>2 · Measurement</h4>
+          <p>Each LiDAR depth pixel is back-projected through the camera pose and intrinsics into world space. RANSAC tries many random three-point planes and keeps the one most points agree on, first over the whole view and then locally around the hole, so camber doesn't read as depth. All frames are fused into one top-down height map with a TSDF (truncated signed distance volume), which sees under the broken lip that a single view can't. Depth is the signed distance below the fitted plane; area, volume and a 3D outline follow from the cells that sit below it.</p>
+        </div>
+        <div class="d">
+          <h4>3 · Filling</h4>
+          <p>Each keyframe is warped onto the road plane with a homography estimated by normalised DLT, then merged with a per-pixel median into one clean top view. Image quilting (Efros and Freeman) places overlapping texture blocks cut from the surrounding road, joined along minimum-error seams. A Poisson solve (Pérez et al.) then adjusts the patch so its edges match the real road colour. The warp, quilting and Poisson solver are written from scratch in NumPy.</p>
+        </div>
+      </div>
+      <figure class="fig" style="margin:0">
+        <div class="phone"><img src="media/img/real-measured.jpg" alt="The app after measuring a real pothole: 1537 square centimetres, 2 cm deep, 2.1 litres" loading="lazy"></div>
+        <figcaption class="cap" style="text-align:center">A real scan, measured: area, depth and litres of fill.</figcaption>
+      </figure>
+    </div>
+
+    <div class="pullout">The network finds the hole. LiDAR sizes it.<small>The mask only decides which dip to measure. Area, depth and volume come from the depth data, so they don't change with how tightly the network traced the edge.</small></div>
+
+  </div>
+</section>
+
+<section id="results" class="dark">
+  <div class="wrap">
+    <div class="eyebrow">By the numbers</div>
+    <h2>Results</h2>
+    <p class="lead">We scored the detector on photos it never saw in training. We scored the measurement in a LiDAR simulator, where the true size of every hole is known.</p>
+
+    <div class="panel">
+      <h3>Measurement error by fusion method</h3>
+      <p class="sub">Mean absolute error over 20 random scenes per setting. Lower is better. The shipped server uses TSDF fusion.</p>
+      <div class="seg" role="group" aria-label="Sensor noise level">
+        <button type="button" data-k="low" aria-pressed="false">Low noise</button>
+        <button type="button" data-k="mid" aria-pressed="true">Mid noise</button>
+        <button type="button" data-k="high" aria-pressed="false">High noise</button>
+        <button type="button" data-k="arc" aria-pressed="false">Mid + orbit sweep</button>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="legend" aria-hidden="true"><span><i class="k-a"></i>Single frame</span><span><i class="k-b"></i>Median height map</span><span><i class="k-c"></i>TSDF fusion (shipped)</span></div>
+      <p class="note">LiDAR simulator scenes: tilted road, 1.5 mm micro-texture, irregular holes 24–56 cm wide and 3–11 cm deep, dropouts at depth edges, outliers, per-frame bias and pose drift. All 20 holes were found in every setting.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Fusing frames cuts deep-hole volume error</h3>
+      <p class="sub">Volume error on holes deeper than 8 cm (13 of 20 scenes), against the true volume. TSDF fusion of the whole sweep is the method we use.</p>
+      <div class="scroll"><table class="t">
+        <thead><tr><th>Sweep</th><th>Single frame</th><th>Median height map</th><th>TSDF</th></tr></thead>
+        <tbody>
+          <tr><td>Mid noise, side-step</td><td class="n">−6.6%</td><td class="n">−6.2%</td><td class="n"><b>−3.8%</b></td></tr>
+          <tr><td>High noise, side-step</td><td class="n">−6.6%</td><td class="n">−9.0%</td><td class="n"><b>−2.6%</b></td></tr>
+          <tr><td>Mid noise, orbit</td><td class="n">−7.2%</td><td class="n">−4.1%</td><td class="n"><b>−1.8%</b></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="panel">
+      <h3>The detector, held-out photos</h3>
+      <p class="sub">YOLO11n-seg trained with 180° rotation, flips, perspective warps and an extra close-up crop of every training image, because the phone looks straight down at one hole. Share of images where the live ring (score ≥ 0.25) appears.</p>
+      <div class="hit" id="hit"></div>
+      <div class="scroll"><table class="t">
+        <thead><tr><th>Split</th><th>Box mAP50</th><th>Mask mAP50</th><th>Mask mAP50–95</th></tr></thead>
+        <tbody>
+          <tr><td>Validation, 130 images</td><td class="n">0.466</td><td class="n">0.519</td><td class="n">0.283</td></tr>
+          <tr><td>Test, 40 images</td><td class="n">0.648</td><td class="n">0.633</td><td class="n">0.362</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">On 40 photos of hole-free road (manhole covers, drain grates, lane markings, wet and shadowed asphalt) that were not used in training, the ring appears on 15% at score ≥ 0.25. Test photos are from Wikimedia Commons.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="eyebrow">Field footage</div>
+    <h2>From scan to fixed</h2>
+    <p class="lead">Frames from the street recording, all of the same hole.</p>
+    <div class="shots">
+      <figure><div class="phone"><img src="media/img/real-scan.jpg" alt="Scanning a real pothole with the detector ring on" loading="lazy"></div><figcaption class="cap"><b>1 · Scan.</b> The detector rings the hole, the user sweeps the phone.</figcaption></figure>
+      <figure><div class="phone"><img src="media/img/real-measured.jpg" alt="Measured result: 1537 square centimetres, 2 cm deep, 2.1 litres" loading="lazy"></div><figcaption class="cap"><b>2 · Measure.</b> Area, depth and litres of fill from LiDAR.</figcaption></figure>
+      <figure><div class="phone"><img src="media/img/real-pour.jpg" alt="The cartoon mayor pouring cement into the hole in AR on a real street" loading="lazy"></div><figcaption class="cap"><b>3 · Fill.</b> The mayor pours until the hole is level.</figcaption></figure>
+      <figure><div class="phone"><img src="media/img/real-fixed.jpg" alt="The repaired spot with a Fixed polaroid" loading="lazy"></div><figcaption class="cap"><b>4 · Fixed.</b> The repaired patch is blended into the road photo.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="trail">
+  <div class="wrap">
+    <div class="eyebrow">Stump speech</div>
+    <h2>The candidate speaks</h2>
+    <p class="lead">Three voice lines from the app. The avatar is a cartoon, the lines were performed by a human voice actor doing an impression, and none of it is a real statement by a real person.</p>
+    <div class="quotes">
+      <div class="quote">“I love filling holes. You're welcome, New York!”<small>Voice line · after a fill</small></div>
+      <div class="quote">“Consider your hole filled! Anything for New York.”<small>Voice line · after a fill</small></div>
+      <div class="quote">“Next, I'm going to fill your hole… the one in your heart.”<small>Voice line · bonus, unlocked with points</small></div>
+    </div>
+    <p style="margin-top:28px">Points scale with area: <span class="mono" style="color:var(--gold)">max(10, round(area_cm² ÷ 10))</span>. They unlock skins and voice lines, and every fill goes on the shared map and leaderboard.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <h4>Parody notice</h4>
+        <p>Fill the Holes! is a student project for CS180. The avatar is a cartoon parody of NYC's Mayor Mamdani, made for satire and coursework. It is not affiliated with, endorsed by, or speaking for any real person or office. Campaign slogans on this page are jokes.</p>
+      </div>
+      <div>
+        <h4>Built with</h4>
+        <p>SwiftUI, ARKit and RealityKit on iOS. YOLO11n-seg exported to Core ML. A FastAPI server with NumPy and OpenCV for the geometry.</p>
+      </div>
+      <div>
+        <h4>Credits</h4>
+        <p>Pothole dataset: abdulmohsen fahad, “road damage Dataset”, Roboflow Universe, 2023, <a href="https://universe.roboflow.com/abdulmohsen-fahad-f7pdw/road-damage-xvt2d/dataset/3">CC BY 4.0</a>. Extra pothole data: imacs, “Pothole Detection Dataset_90”, and gurgen-hovsepyan, “pothole-detection”, both Roboflow Universe, CC BY 4.0; the second set has boxes only, so its masks were generated with SAM 2. Hole-free road photos: 57 images from Wikimedia Commons under CC0, public-domain or CC BY terms, listed with authors in the project repository (<code>training/data/negatives_train/ATTRIBUTION.csv</code>). Detector: <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLO11</a>. Voice lines: a human voice actor (impression).</p>
+      </div>
+    </div>
+    <div class="paid">Paid for by the Committee to Re-Elect Smooth Asphalt. Authorized by nobody. No holes were harmed.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Prototype evaluation, 20 scenes per setting. Values: [area %, volume %, depth mm] for A single frame, B median height map, C TSDF.
+  var D={
+    low :{A:[3.7,5.8,3.2],B:[8.3,4.2,3.4],C:[9.1,2.7,3.3]},
+    mid :{A:[3.0,5.7,3.5],B:[6.2,5.0,3.6],C:[6.5,3.1,3.0]},
+    high:{A:[7.6,6.4,9.5],B:[3.8,7.5,4.6],C:[3.2,3.5,4.5]},
+    arc :{A:[3.1,6.7,3.8],B:[5.5,3.8,3.4],C:[5.3,2.0,2.6]}
+  };
+  var M=[{t:"Area error",u:"%"},{t:"Volume error",u:"%"},{t:"Max-depth error",u:" mm"}];
+  var names={A:"Single",B:"Height map",C:"TSDF"}, cls={A:"k-a",B:"k-b",C:"k-c"};
+  var host=document.getElementById("metrics"), MAX=10;
+  function render(k){
+    var d=D[k], html="";
+    M.forEach(function(m,i){
+      var best=Math.min(d.A[i],d.B[i],d.C[i]);
+      html+='<div class="metric"><h4>'+m.t+'</h4>';
+      ["A","B","C"].forEach(function(a){
+        var v=d[a][i], w=Math.min(100,v/MAX*100);
+        html+='<div class="barrow'+(v===best?' win':'')+'"><span>'+names[a]+'</span><div class="track"><div class="fill '+cls[a]+'" style="width:'+w+'%"></div></div><span class="val">'+v.toFixed(1)+m.u.trim()+'</span></div>';
+      });
+      html+='</div>';
+    });
+    host.innerHTML=html;
+  }
+  var btns=document.querySelectorAll(".seg button");
+  btns.forEach(function(b){b.addEventListener("click",function(){
+    btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+    render(b.dataset.k);
+  })});
+  render("mid");
+
+  var H=[["Original photos",.96],["Rotated 90°",.93],["Rotated 180°",.96],["Close-up 1.6×",.90],["Close-up 3×",.90],["Close-up 3×, rotated 90°",.82]];
+  document.getElementById("hit").innerHTML=H.map(function(r){
+    return '<div class="hitrow"><span>'+r[0]+'</span><div class="track"><div class="fill" style="width:'+(r[1]*100)+'%"></div></div><span class="val">'+r[1].toFixed(2)+'</span></div>';
+  }).join("");
+})();
+</script>
+</body>
+</html>
