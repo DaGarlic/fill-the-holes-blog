@@ -96,11 +96,16 @@
   /* Unedited demo */
   .runs{display:grid;grid-template-columns:minmax(0,300px);justify-content:center;margin-top:28px}
   .runs figure{margin:0}
-  .phone video{width:100%;aspect-ratio:1206/2622;border-radius:30px;background:#000}
+  .phone video{width:100%;aspect-ratio:1206/2622;border-radius:13.5% / 6.2%;background:#000;object-fit:cover}
 
   /* Patch steps and extras */
   .patch{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-  .extras{display:grid;grid-template-columns:repeat(3,minmax(0,260px));justify-content:center;gap:40px;margin-top:32px}
+  .fills{display:grid;grid-template-columns:repeat(7,1fr);gap:16px;margin-top:28px}
+  .fills figure{margin:0;text-align:center}
+  .fills img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px solid var(--navy);box-shadow:4px 4px 0 var(--navy)}
+  @media(max-width:900px){.fills{grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:520px){.fills{grid-template-columns:repeat(2,1fr)}}
+  .extras{display:grid;grid-template-columns:repeat(3,minmax(0,260px));justify-content:center;gap:40px;margin-top:48px}
   .extras figure{margin:0}
   @media(max-width:900px){.patch{grid-template-columns:1fr 1fr}.extras{grid-template-columns:repeat(2,minmax(0,260px))}}
   @media(max-width:520px){.patch,.extras{grid-template-columns:1fr}}
@@ -115,10 +120,13 @@
 
   /* Method */
   .method{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
-  .phone{width:100%;max-width:300px;margin-inline:auto;border:10px solid var(--navy);border-radius:42px;background:var(--navy);box-shadow:var(--shadow);overflow:hidden}
-  .phone img{width:100%;border-radius:30px}
-  .phone.bare{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-  .phone.bare img{border-radius:0}
+  /* iPhone frame: corner radii follow the screen's 1206x2622 shape. ::before and ::after are the side buttons. */
+  .phone{position:relative;width:100%;max-width:290px;margin-inline:auto;padding:8px;background:#111216;border-radius:15.5% / 7.35%;
+    box-shadow:0 0 0 1px #3c3e46,0 0 0 3px #a9abb4,0 0 0 4px #55575f,0 24px 40px -18px rgba(14,21,80,.45)}
+  .phone img{width:100%;border-radius:13.5% / 6.2%}
+  .phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:2px;background:#6b6d76}
+  .phone::before{left:-6px;top:19%;height:7%;box-shadow:0 calc(var(--gap,52px)) 0 #6b6d76}
+  .phone::after{right:-6px;top:24%;height:11%}
   .steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:16px}
   .steps li{counter-increment:s;background:var(--paper);border:3px solid var(--navy);border-radius:14px;padding:16px 18px 16px 70px;position:relative}
   .steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:var(--gold);font:400 24px/40px var(--label);text-align:center}
@@ -493,7 +501,6 @@
       <figure class="fig"><img src="media/img/patch-3-quilt.jpg" alt="The hole covered with small blocks of road texture" loading="lazy"><figcaption class="cap">3. Quilting covers the hole with small overlapping squares of that road.</figcaption></figure>
       <figure class="fig"><img src="media/img/patch-4-blend.jpg" alt="The finished patch blended into the road" loading="lazy"><figcaption class="cap">4. Poisson blending evens out the colour at the edges.</figcaption></figure>
     </div>
-    <p class="cap">We made these afterwards from one video frame, using our detector, quilting and blending code. In the app, the depth data is also used to turn the view top-down first.</p>
 
   </div>
 </section>
@@ -636,7 +643,16 @@ fill  enclosed holes in R filled
   <div class="wrap">
     <div class="eyebrow">Campaign perks</div>
     <h2>Extras</h2>
-    <p class="lead">You can also choose what goes in the hole. Road match and cement are free, and points unlock grass, water or lava.</p>
+    <p class="lead">You can also choose what goes in the hole.</p>
+    <div class="fills">
+      <figure><img src="media/img/patch-4-blend.jpg" alt="Road match filling texture" loading="lazy"><figcaption class="cap"><b>Road match</b><br>Free</figcaption></figure>
+      <figure><img src="media/img/fill-cement.jpg" alt="Cement filling texture" loading="lazy"><figcaption class="cap"><b>Cement</b><br>Free</figcaption></figure>
+      <figure><img src="media/img/fill-grass.jpg" alt="Pocket park filling texture" loading="lazy"><figcaption class="cap"><b>Pocket park</b><br>200 points</figcaption></figure>
+      <figure><img src="media/img/fill-water.jpg" alt="Bird bath filling texture" loading="lazy"><figcaption class="cap"><b>Bird bath</b><br>500 points</figcaption></figure>
+      <figure><img src="media/img/fill-lava.jpg" alt="Floor is lava filling texture" loading="lazy"><figcaption class="cap"><b>Floor is lava</b><br>900 points</figcaption></figure>
+      <figure><img src="media/img/fill-sprinkles.jpg" alt="Sprinkles filling texture" loading="lazy"><figcaption class="cap"><b>Sprinkles</b><br>1,500 points</figcaption></figure>
+      <figure><img src="media/img/fill-gold.jpg" alt="Solid gold filling texture" loading="lazy"><figcaption class="cap"><b>Solid gold</b><br>3,000 points</figcaption></figure>
+    </div>
     <div class="extras">
       <figure><div class="phone"><img src="media/img/extra-suits.jpg" alt="The app&rsquo;s locker showing suits to unlock" loading="lazy"></div><figcaption class="cap" style="text-align:center">Points unlock new suits.</figcaption></figure>
       <figure><div class="phone"><img src="media/img/extra-lines.jpg" alt="Locked suits and voice lines in the locker" loading="lazy"></div><figcaption class="cap" style="text-align:center">They unlock voice lines too.</figcaption></figure>
