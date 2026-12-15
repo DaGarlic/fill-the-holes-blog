@@ -131,7 +131,7 @@
   /* iPhone frame: corner radii follow the screen's 1206x2622 shape. ::before and ::after are the side buttons. */
   .phone{position:relative;width:100%;max-width:290px;margin-inline:auto;padding:8px;background:#111216;border-radius:15.5% / 7.35%;
     box-shadow:0 0 0 1px #3c3e46,0 0 0 3px #a9abb4,0 0 0 4px #55575f,0 24px 40px -18px rgba(14,21,80,.45)}
-  .phone img{width:100%;border-radius:13.5% / 6.2%}
+  .phone img,.fig .phone img{width:100%;border:0;border-radius:13.5% / 6.2%;background:none;box-shadow:none}
   .phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:2px;background:#6b6d76}
   .phone::before{left:-6px;top:19%;height:7%;box-shadow:0 calc(var(--gap,52px)) 0 #6b6d76}
   .phone::after{right:-6px;top:24%;height:11%}
