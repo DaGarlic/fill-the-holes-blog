@@ -93,8 +93,8 @@
   section.dark .cap{color:#aab2e6}
   .live-badge{position:absolute;left:12px;top:12px;background:var(--orange);color:#fff;font:400 13px/1 var(--label);letter-spacing:.12em;padding:6px 10px;border-radius:6px;text-transform:uppercase;pointer-events:none}
 
-  /* Unedited runs */
-  .runs{display:grid;grid-template-columns:repeat(2,minmax(0,300px));justify-content:center;align-items:start;gap:48px;margin-top:28px}
+  /* Unedited demo */
+  .runs{display:grid;grid-template-columns:minmax(0,300px);justify-content:center;margin-top:28px}
   .runs figure{margin:0}
   .phone video{width:100%;aspect-ratio:1206/2622;border-radius:30px;background:#000}
 
@@ -300,7 +300,7 @@
   }
   @media (max-width:520px){
     section{padding:60px 0}
-    .shots,.runs{grid-template-columns:1fr}
+    .shots{grid-template-columns:1fr}
     table.t{font-size:13px}
     table.t th,table.t td{padding:8px 5px;white-space:normal}
     table.t th{font-size:12px;letter-spacing:.04em}
@@ -374,16 +374,12 @@
     </div>
     <p class="cap">Recorded on a LiDAR iPhone. The measuring step is sped up.</p>
 
-    <h3 class="sub-h">The raw recordings</h3>
-    <p class="lead">Screen recordings straight from the phone, at real speed.</p>
+    <h3 class="sub-h">Unedited demo</h3>
+    <p class="lead">Here&rsquo;s the app running on an iPhone, without the speed-up in the ad.</p>
     <div class="runs">
       <figure>
-        <div class="phone"><video controls preload="none" playsinline poster="media/img/poster-day.jpg" src="media/demo-day.mp4" aria-label="Unedited daytime screen recording of one pothole being scanned, measured and filled"></video></div>
-        <figcaption class="cap"><b>Full demo, daytime.</b> One pothole from scan to repair ticket, with nothing cut.</figcaption>
-      </figure>
-      <figure>
-        <div class="phone"><video controls preload="none" playsinline poster="media/img/poster-night.jpg" src="media/demo-night.mp4" aria-label="Screen recording of a night-time test of hole detection and avatar placement"></video></div>
-        <figcaption class="cap"><b>Testing demo, night street.</b> A test of hole detection and Mamdani placement in low light. Trimmed only at the start and end.</figcaption>
+        <div class="phone"><video controls preload="none" playsinline poster="media/img/poster-day.jpg" src="media/demo-day.mp4" aria-label="Screen recording of one pothole being scanned and filled"></video></div>
+        <figcaption class="cap" style="text-align:center">Scanning and filling one pothole.</figcaption>
       </figure>
     </div>
   </div>
