@@ -98,6 +98,13 @@
   .runs figure{margin:0}
   .phone video{width:100%;aspect-ratio:1206/2622;border-radius:30px;background:#000}
 
+  /* Patch steps and extras */
+  .patch{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .extras{display:grid;grid-template-columns:repeat(3,minmax(0,260px));justify-content:center;gap:40px;margin-top:32px}
+  .extras figure{margin:0}
+  @media(max-width:900px){.patch{grid-template-columns:1fr 1fr}.extras{grid-template-columns:repeat(2,minmax(0,260px))}}
+  @media(max-width:520px){.patch,.extras{grid-template-columns:1fr}}
+
   /* Platform planks */
   .planks{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
   .plank{background:var(--paper);border:3px solid var(--navy);border-radius:16px;padding:22px 20px 24px;box-shadow:var(--shadow);position:relative}
@@ -479,6 +486,15 @@
 
     <div class="pullout">The network finds the hole. LiDAR sizes it.<small>The mask only decides which dip to measure. Area, depth and volume come from the depth data, so they don't change with how tightly the network traced the edge.</small></div>
 
+    <h3 class="sub-h">Patching the road</h3>
+    <div class="patch">
+      <figure class="fig"><img src="media/img/patch-1-frame.jpg" alt="A frame from the daytime video, cropped around the hole" loading="lazy"><figcaption class="cap">1. The road before.</figcaption></figure>
+      <figure class="fig"><img src="media/img/patch-2-mask.jpg" alt="The hole shaded blue, with a green band of road around it" loading="lazy"><figcaption class="cap">2. The detector marks the hole (blue). The patch is copied from the road inside the green lines.</figcaption></figure>
+      <figure class="fig"><img src="media/img/patch-3-quilt.jpg" alt="The hole covered with small blocks of road texture" loading="lazy"><figcaption class="cap">3. Quilting covers the hole with small overlapping squares of that road.</figcaption></figure>
+      <figure class="fig"><img src="media/img/patch-4-blend.jpg" alt="The finished patch blended into the road" loading="lazy"><figcaption class="cap">4. Poisson blending evens out the colour at the edges.</figcaption></figure>
+    </div>
+    <p class="cap">We made these afterwards from one video frame, using our detector, quilting and blending code. In the app, the depth data is also used to turn the view top-down first.</p>
+
   </div>
 </section>
 
@@ -613,6 +629,20 @@ fill  enclosed holes in R filled
       <figure><div class="phone"><img src="media/img/real-pour.jpg" alt="The cartoon mayor pouring cement into the hole in AR on a real street" loading="lazy"></div><figcaption class="cap"><b>3 · Fill.</b> The mayor pours until the hole is level.</figcaption></figure>
       <figure><div class="phone"><img src="media/img/real-fixed.jpg" alt="The repaired spot with a Fixed polaroid" loading="lazy"></div><figcaption class="cap"><b>4 · Fixed.</b> The repaired patch is blended into the road photo.</figcaption></figure>
     </div>
+  </div>
+</section>
+
+<section id="extras" style="background:var(--paper);border-top:6px solid var(--navy)">
+  <div class="wrap">
+    <div class="eyebrow">Campaign perks</div>
+    <h2>Extras</h2>
+    <p class="lead">You can also choose what goes in the hole. Road match and cement are free, and points unlock grass, water or lava.</p>
+    <div class="extras">
+      <figure><div class="phone"><img src="media/img/extra-suits.jpg" alt="The app&rsquo;s locker showing suits to unlock" loading="lazy"></div><figcaption class="cap" style="text-align:center">Points unlock new suits.</figcaption></figure>
+      <figure><div class="phone"><img src="media/img/extra-lines.jpg" alt="Locked suits and voice lines in the locker" loading="lazy"></div><figcaption class="cap" style="text-align:center">They unlock voice lines too.</figcaption></figure>
+      <figure><div class="phone"><img src="media/img/extra-map.jpg" alt="A map of filled potholes with the details of one" loading="lazy"></div><figcaption class="cap" style="text-align:center">Every filled hole goes on a map.</figcaption></figure>
+    </div>
+    <p class="cap" style="text-align:center">Screenshots from a simulator, with made-up scores and holes.</p>
   </div>
 </section>
 
