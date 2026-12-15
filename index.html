@@ -100,11 +100,19 @@
 
   /* Patch steps and extras */
   .patch{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .picker{margin-top:28px}
+  .stage-row{display:flex;align-items:center;justify-content:center;gap:18px}
+  .stage-row figure{width:min(440px,100%);text-align:center}
+  .stage-row .cap{font:400 22px/1.2 var(--label);letter-spacing:.04em;text-transform:uppercase;color:var(--navy)}
+  .step{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid var(--navy);background:var(--gold);color:var(--navy);font:800 36px/1 var(--body);padding:0 0 6px;cursor:pointer;box-shadow:3px 3px 0 var(--navy)}
   .fills{display:grid;grid-template-columns:repeat(7,1fr);gap:16px;margin-top:28px}
-  .fills figure{margin:0;text-align:center}
-  .fills img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px solid var(--navy);box-shadow:4px 4px 0 var(--navy)}
+  .fills button{border:0;background:none;padding:0;cursor:pointer;color:var(--muted);font:500 14px/1.5 var(--body)}
+  .fills img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px solid var(--navy);margin-bottom:10px;transition:transform .12s}
+  .fills button:hover img{transform:translateY(-3px)}
+  .fills button[aria-pressed="true"] img{outline:5px solid var(--orange);outline-offset:2px}
+  .step:focus-visible,.fills button:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
   @media(max-width:900px){.fills{grid-template-columns:repeat(4,1fr)}}
-  @media(max-width:520px){.fills{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.fills{grid-template-columns:repeat(3,1fr)}.stage-row{gap:8px}.step{width:36px;height:36px;font-size:24px}}
   .extras{display:grid;grid-template-columns:repeat(3,minmax(0,260px));justify-content:center;gap:40px;margin-top:48px}
   .extras figure{margin:0}
   @media(max-width:900px){.patch{grid-template-columns:1fr 1fr}.extras{grid-template-columns:repeat(2,minmax(0,260px))}}
@@ -643,15 +651,22 @@ fill  enclosed holes in R filled
   <div class="wrap">
     <div class="eyebrow">Campaign perks</div>
     <h2>Extras</h2>
-    <p class="lead">You can also choose what goes in the hole.</p>
-    <div class="fills">
-      <figure><img src="media/img/patch-4-blend.jpg" alt="Road match filling texture" loading="lazy"><figcaption class="cap"><b>Road match</b><br>Free</figcaption></figure>
-      <figure><img src="media/img/fill-cement.jpg" alt="Cement filling texture" loading="lazy"><figcaption class="cap"><b>Cement</b><br>Free</figcaption></figure>
-      <figure><img src="media/img/fill-grass.jpg" alt="Pocket park filling texture" loading="lazy"><figcaption class="cap"><b>Pocket park</b><br>200 points</figcaption></figure>
-      <figure><img src="media/img/fill-water.jpg" alt="Bird bath filling texture" loading="lazy"><figcaption class="cap"><b>Bird bath</b><br>500 points</figcaption></figure>
-      <figure><img src="media/img/fill-lava.jpg" alt="Floor is lava filling texture" loading="lazy"><figcaption class="cap"><b>Floor is lava</b><br>900 points</figcaption></figure>
-      <figure><img src="media/img/fill-sprinkles.jpg" alt="Sprinkles filling texture" loading="lazy"><figcaption class="cap"><b>Sprinkles</b><br>1,500 points</figcaption></figure>
-      <figure><img src="media/img/fill-gold.jpg" alt="Solid gold filling texture" loading="lazy"><figcaption class="cap"><b>Solid gold</b><br>3,000 points</figcaption></figure>
+    <p class="lead">Pick a filling and see it in the hole.</p>
+    <div class="picker">
+      <div class="stage-row">
+        <button type="button" class="step" data-step="-1" aria-label="Previous filling">&#8249;</button>
+        <figure class="fig"><img id="hole-view" src="media/img/hole-cement.jpg" alt="Cement in the pothole"><figcaption class="cap" id="hole-label" aria-live="polite">Cement &middot; Free</figcaption></figure>
+        <button type="button" class="step" data-step="1" aria-label="Next filling">&#8250;</button>
+      </div>
+      <div class="fills" role="group" aria-label="Choose a filling">
+        <button type="button" data-img="media/img/patch-4-blend.jpg" data-name="Road match" data-cost="Free" aria-pressed="false"><img src="media/img/patch-4-blend.jpg" alt=""><span><b>Road match</b><br>Free</span></button>
+        <button type="button" data-img="media/img/hole-cement.jpg" data-name="Cement" data-cost="Free" aria-pressed="true"><img src="media/img/fill-cement.jpg" alt=""><span><b>Cement</b><br>Free</span></button>
+        <button type="button" data-img="media/img/hole-grass.jpg" data-name="Pocket park" data-cost="200 points" aria-pressed="false"><img src="media/img/fill-grass.jpg" alt=""><span><b>Pocket park</b><br>200 points</span></button>
+        <button type="button" data-img="media/img/hole-water.jpg" data-name="Bird bath" data-cost="500 points" aria-pressed="false"><img src="media/img/fill-water.jpg" alt=""><span><b>Bird bath</b><br>500 points</span></button>
+        <button type="button" data-img="media/img/hole-lava.jpg" data-name="Floor is lava" data-cost="900 points" aria-pressed="false"><img src="media/img/fill-lava.jpg" alt=""><span><b>Floor is lava</b><br>900 points</span></button>
+        <button type="button" data-img="media/img/hole-sprinkles.jpg" data-name="Sprinkles" data-cost="1,500 points" aria-pressed="false"><img src="media/img/fill-sprinkles.jpg" alt=""><span><b>Sprinkles</b><br>1,500 points</span></button>
+        <button type="button" data-img="media/img/hole-gold.jpg" data-name="Solid gold" data-cost="3,000 points" aria-pressed="false"><img src="media/img/fill-gold.jpg" alt=""><span><b>Solid gold</b><br>3,000 points</span></button>
+      </div>
     </div>
     <div class="extras">
       <figure><div class="phone"><img src="media/img/extra-suits.jpg" alt="The app&rsquo;s locker showing suits to unlock" loading="lazy"></div><figcaption class="cap" style="text-align:center">Points unlock new suits.</figcaption></figure>
@@ -659,20 +674,6 @@ fill  enclosed holes in R filled
       <figure><div class="phone"><img src="media/img/extra-map.jpg" alt="A map of filled potholes with the details of one" loading="lazy"></div><figcaption class="cap" style="text-align:center">Every filled hole goes on a map.</figcaption></figure>
     </div>
     <p class="cap" style="text-align:center">Screenshots from a simulator, with made-up scores and holes.</p>
-  </div>
-</section>
-
-<section class="dark" id="trail">
-  <div class="wrap">
-    <div class="eyebrow">Stump speech</div>
-    <h2>The candidate speaks</h2>
-    <p class="lead">Three voice lines from the app. The avatar is a cartoon, the lines were performed by a human voice actor doing an impression, and none of it is a real statement by a real person.</p>
-    <div class="quotes">
-      <div class="quote">“I love filling holes. You're welcome, New York!”<small>Voice line · after a fill</small></div>
-      <div class="quote">“Consider your hole filled! Anything for New York.”<small>Voice line · after a fill</small></div>
-      <div class="quote">“Next, I'm going to fill your hole… the one in your heart.”<small>Voice line · bonus, unlocked with points</small></div>
-    </div>
-    <p style="margin-top:28px">Points scale with area: <span class="mono" style="color:var(--gold)">max(10, round(area_cm² ÷ 10))</span>. They unlock skins and voice lines, and every fill goes on the shared map and leaderboard.</p>
   </div>
 </section>
 
@@ -696,5 +697,20 @@ fill  enclosed holes in R filled
   </div>
 </footer>
 
+<script>
+(function(){
+  var picks=[].slice.call(document.querySelectorAll('.fills button')),view=document.getElementById('hole-view'),label=document.getElementById('hole-label');
+  var at=picks.findIndex(function(b){return b.getAttribute('aria-pressed')==='true'});
+  function show(i){
+    at=(i+picks.length)%picks.length;
+    var d=picks[at].dataset;
+    view.src=d.img; view.alt=d.name+' in the pothole'; label.textContent=d.name+' \u00b7 '+d.cost;
+    picks.forEach(function(b,j){b.setAttribute('aria-pressed',j===at)});
+  }
+  picks.forEach(function(b,i){b.onclick=function(){show(i)}; new Image().src=b.dataset.img});
+  document.querySelectorAll('.step').forEach(function(b){b.onclick=function(){show(at+Number(b.dataset.step))}});
+  view.onclick=function(){show(at+1)}; view.style.cursor='pointer';
+})();
+</script>
 </body>
 </html>
